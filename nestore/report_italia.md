@@ -1,8 +1,8 @@
 # NESTORE Italia — rapporto di addestramento
 
-Addestrato il 2026-11-17 su 202517 eventi INGV (dal 1990).
+Addestrato il 2026-12-01 su 202710 eventi INGV (dal 1990).
 
-Sequenze con M ≥ 4: 295. Intervalli: 0.25, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7 giorni.
+Sequenze con M ≥ 4: 296. Intervalli: 0.25, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7 giorni.
 
 | intervallo | sequenze | A | B | TP | FP | FN | TN |
 |---|---|---|---|---|---|---|---|
