@@ -7,25 +7,15 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Pagina elenco
+      - name: Controlli
         run: |
           UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'
-          for U in 'https://nuke.nprotezionecivile.it/Sismogrammiindiretta/tabid/647/Default.aspx' 'https://nuke.nprotezionecivile.it/Sismogrammiindiretta.aspx' 'https://nuke.nprotezionecivile.it/'; do
+          for U in 'https://nuke.nprotezionecivile.it/Default.aspx?TabId=785' 'https://nuke.nprotezionecivile.it/Sismogrammiindiretta/BorgoLaMartellaMatera/tabid/748/Default.aspx' 'https://nuke.nprotezionecivile.it/Sismogrammiindiretta/SanMarcodeiCavoti.aspx' \
+                   'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=683&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=744&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=750&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=752&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=758&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=717&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=707&tabid=647'; do
             echo "=== $U"
-            curl -4 -sSL -m 40 -A "$UA" -H 'Accept-Language: it-IT,it;q=0.9' -H 'Accept: text/html' -c cj -b cj -D h.txt "$U" -o p.html || true
-            grep -iE '^(HTTP|location|content-type|set-cookie)' h.txt | head -8; wc -c p.html
-            sed -e 's/<[^>]*>/ /g' p.html | tr -s ' \n' | head -c 1500; echo
-            grep -oiE 'href="[^"]*"' p.html | grep -iE 'tabid|sismo|marco|cavoti' | sort -u | head -120
+            curl -4 -sSL -m 40 -A "$UA" -o p.html -w "%{http_code} -> %{url_effective}\n" "$U" || true
+            grep -oiE '<title>[^<]*' p.html | head -1
+            grep -oiE 'drums/[^"'"'"' ]+\.png' p.html | sort -u | head
+            sed -e 's/<[^>]*>/ /g' p.html | grep -iE 'stazione|sismografo|sensore|installat|cavoti|martella|codice' | tr -s ' ' | head -8
           done
-      - name: Pagine San Marco
-        run: |
-          UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'
-          for path in SanMarcodeiCavoti SanMarcoDeiCavoti SanMarcodeiCavotiBN SanMarco; do
-            U="https://nuke.nprotezionecivile.it/Sismogrammiindiretta/$path.aspx"; echo "=== $U"
-            curl -4 -sSL -m 30 -A "$UA" -o p.html -w "%{http_code} %{url_effective}\n" "$U" || true
-            grep -oiE '(drums/[^"'"'"' ]+\.png)' p.html | sort -u | head
-          done
-          echo '--- una pagina nota (Benevento) per capire la struttura ---'
-          curl -4 -sSL -m 30 -A "$UA" "https://nuke.nprotezionecivile.it/Sismogrammiindiretta/Benevento/tabid/743/Default.aspx" -o b.html; wc -c b.html
-          grep -oiE '(drums/[^"'"'"' ]+\.png)' b.html | sort -u | head
-          grep -oiE 'href="[^"]*tabid/[0-9]+/Default\.aspx"[^>]*>[^<]{0,60}' b.html | sort -u | head -120
+          for c in bn.jan43.hhz bn.jan43l.hhz bn.bpsg.ehz; do echo -n "$c: "; curl -4 -s -o img.png -w "%{http_code} %{content_type} %{size_download}\n" -m 20 "https://nuke.nprotezionecivile.it/drums/$c.png"; done
