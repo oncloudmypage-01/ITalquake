@@ -10,12 +10,13 @@ jobs:
       - name: Controlli
         run: |
           UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'
-          for U in 'https://nuke.nprotezionecivile.it/Default.aspx?TabId=785' 'https://nuke.nprotezionecivile.it/Sismogrammiindiretta/BorgoLaMartellaMatera/tabid/748/Default.aspx' 'https://nuke.nprotezionecivile.it/Sismogrammiindiretta/SanMarcodeiCavoti.aspx' \
-                   'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=683&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=744&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=750&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=752&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=758&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=717&tabid=647' 'https://nuke.nprotezionecivile.it/LinkClick.aspx?link=707&tabid=647'; do
-            echo "=== $U"
-            curl -4 -sSL -m 40 -A "$UA" -o p.html -w "%{http_code} -> %{url_effective}\n" "$U" || true
-            grep -oiE '<title>[^<]*' p.html | head -1
-            grep -oiE 'drums/[^"'"'"' ]+\.png' p.html | sort -u | head
-            sed -e 's/<[^>]*>/ /g' p.html | grep -iE 'stazione|sismografo|sensore|installat|cavoti|martella|codice' | tr -s ' ' | head -8
+          for T in Torrecuso/tabid/648 Buonalbergo/tabid/651 Faicchio/tabid/652 PescoSannita/tabid/654 AltavillaIrpina/tabid/741 SANMARCODEICAVOTI/tabid/770; do
+            U="https://nuke.nprotezionecivile.it/Sismogrammiindiretta/$T/Default.aspx"; echo "=== $T"
+            curl -4 -sSL -m 40 -A "$UA" -o p.html "$U" || true
+            grep -oiE 'drums/[^"'"'"' ]+\.png' p.html | sort -u | head -6
+            sed -e 's/<[^>]*>/ /g' p.html | grep -oiE 'Stazione&#160;Sismica di [^<]{0,60}' | head -1
           done
-          for c in bn.jan43.hhz bn.jan43l.hhz bn.bpsg.ehz; do echo -n "$c: "; curl -4 -s -o img.png -w "%{http_code} %{content_type} %{size_download}\n" -m 20 "https://nuke.nprotezionecivile.it/drums/$c.png"; done
+          echo '=== immagini'
+          for c in bn.str32.ehz bn.jan43.hhz bn.sgc08.ehz bn.vai25.ehz bn.sas10.ehz bn.bn013.ehz; do
+            echo -n "$c: "; curl -4 -sI -m 20 "https://nuke.nprotezionecivile.it/drums/$c.png" | grep -iE '^(HTTP|last-modified|content-length|content-type)' | tr -d '\r' | tr '\n' ' '; echo
+          done
