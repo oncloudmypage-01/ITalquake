@@ -2472,7 +2472,7 @@ body.sv-on{overflow:hidden;}
         <div style="padding:6px 16px 16px;">
           <div id="nnState"></div>
           <div class="eqd-grid" id="nnGrid" style="margin-top:12px;"></div>
-          <div class="nn-chart-title">Eventi al giorno <span>— barre: osservati · linea: rete neurale · fascia: incertezza</span></div>
+          <div class="nn-chart-title">Eventi al giorno <span>— barre: osservati · linea viola: media prevista · tratteggi: tre futuri possibili simulati · fascia: 8 futuri su 10</span></div>
           <div class="nn-chart"><canvas id="nnChart"></canvas></div>
           <div class="nn-chart-title">Magnitudo massima giornaliera</div>
           <div class="nn-chart"><canvas id="nnMagChart"></canvas></div>
@@ -7949,12 +7949,12 @@ onmessage=ev=>{
   const lam=(net,t,h)=>{const acts=_nnForward(net,feat(t,h)),o=acts[acts.length-1];
     const o1=Math.max(-5,Math.min(5,o[0])),o2=Math.max(-5,Math.min(5,o[1]));
     const bg=b[t]*Math.exp(o1),af=kap*om(t,h)*Math.exp(o2);
-    return{acts,l:bg+af+1e-6,bg,af};};
+    return{acts,l:bg+af+1e-6,bg,af,o2};};
   const t0=Math.max(W,90);
   const origins=last=>{const a=[];for(let t=t0;t<=last;t++)a.push(t);return a;};
   const trainO=origins(valStart-1),allO=origins(lastFull);
   const total=ens*epochs*(trainO.length+Math.round(allO.length*.4))*2;let done=0,lastP=0;
-  const nets=[],val=[],fut=[];
+  const nets=[],val=[],fut=[],parts=[];
   for(let k=0;k<ens;k++){
     const rng=_nnRng(4321+k*977);
     const net=_nnInit([NIN,...hid,2],rng);
@@ -7987,11 +7987,47 @@ onmessage=ev=>{
     const v=[];for(let t=valStart;t<=lastFull;t++){const r=lam(net,t,1);v.push(sv*r.bg+r.af);}val.push(v);
     run(allO,lastFull,Math.max(1,Math.round(epochs*.4)));
     const sf=calib(lastFull);
-    const f=[];for(let h=1;h<=H;h++){const r=lam(net,nd,h);f.push(sf*r.bg+r.af);}fut.push(f);
+    const f=[],fb=[],fa=[];let kE=kap;for(let h=1;h<=H;h++){const r=lam(net,nd,h);f.push(sf*r.bg+r.af);fb.push(sf*r.bg);fa.push(r.af);if(h===1)kE=kap*Math.exp(r.o2);}
+    fut.push(f);parts.push({fb,fa,kE});
     nets.push(net);
   }
-  postMessage({type:'done',val,fut,valStart,kap});
+  postMessage({type:'done',val,fut,parts,valStart,kap});
 };`;
+}
+/* Simulazione di tanti futuri possibili (stile ETAS): ogni giorno il numero di eventi
+   è casuale (Poisson) attorno al ritmo previsto dalla rete; le magnitudo seguono
+   Gutenberg-Richter e ogni scossa simulata abbastanza forte genera le sue repliche
+   (Omori). La media resta liscia, ma i singoli futuri mostrano sciami e picchi. */
+function _nnSimulate(parts,H,minMag,b,floor){
+  const NS=400,rng=_nnRng(20261205),K=new Float64Array(H+2);for(let L=1;L<K.length;L++)K[L]=Math.pow(L+0.3,-1.1);
+  const avg=(k,h)=>parts.reduce((a,p)=>a+p[k][h],0)/parts.length;
+  const bg=Array.from({length:H},(_,h)=>avg('fb',h)),af=Array.from({length:H},(_,h)=>avg('fa',h));
+  const kE=parts.reduce((a,p)=>a+p.kE,0)/parts.length;
+  const gauss=()=>{let u=0,v=0;while(!u)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  const pois=l=>{if(l<30){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=rng();}while(p>L);return k-1;}return Math.max(0,Math.round(l+Math.sqrt(l)*gauss()));};
+  const runs=[];
+  for(let s=0;s<NS;s++){
+    const Ps=new Float64Array(H),cnt=new Array(H),mx=new Array(H);let big=0;
+    for(let h=0;h<H;h++){
+      let l=bg[h]+af[h];for(let j=0;j<h;j++)if(Ps[j])l+=kE*Ps[j]*K[h-j];
+      const n=pois(l);cnt[h]=n;let m0=null;
+      for(let i=0;i<n;i++){const m=minMag-Math.log10(1-rng())/b;if(m0==null||m>m0)m0=m;if(m>=minMag+1)Ps[h]+=Math.pow(10,0.8*(m-minMag));}
+      mx[h]=m0;if(m0!=null&&m0>big)big=m0;
+    }
+    runs.push({cnt,mx,tot:cnt.reduce((a,v)=>a+v,0),big});
+  }
+  const q=(arr,p)=>{const v=arr.slice().sort((x,y)=>x-y);return v[Math.min(v.length-1,Math.floor(p*(v.length-1)+.5))];};
+  const fN=Array.from({length:H},(_,h)=>{const v=runs.map(r=>r.cnt[h]);return{mean:v.reduce((a,x)=>a+x,0)/NS,lo:q(v,.1),hi:q(v,.9)};});
+  const fM=Array.from({length:H},(_,h)=>{const v=runs.map(r=>r.mx[h]==null?floor:r.mx[h]);return{mean:q(v,.5),lo:q(v,.1),hi:q(v,.9)};});
+  /* tre futuri d'esempio: uno tranquillo, uno tipico, uno con uno sciame */
+  const byTot=runs.slice().sort((x,y)=>x.tot-y.tot);
+  const scen=[byTot[Math.floor(NS*.2)],byTot[Math.floor(NS*.55)],byTot[Math.floor(NS*.93)]].map(r=>r.cnt);
+  const normal=bg.reduce((a,v)=>a+v,0)/H;
+  const swarmThr=Math.max(normal*2.5,normal+4*Math.sqrt(normal)+2);
+  const pSwarm=runs.filter(r=>r.cnt.some(c=>c>=swarmThr)).length/NS;
+  const bigM=Math.round((minMag+2)*10)/10;
+  const pBig=runs.filter(r=>r.big>=bigM).length/NS;
+  return{fN,fM,scen,pSwarm,swarmThr:Math.round(swarmThr),pBig,bigM,NS};
 }
 function _nnTrain(job,onProg){
   return new Promise((res,rej)=>{
@@ -8057,15 +8093,13 @@ async function runRete(){
       maeNN+=Math.abs(pred-S.nAdj[t]);maePers+=Math.abs(pers-S.nAdj[t]);nv++;}
     maeNN/=nv;maePers/=nv;
     /* previsione: media delle reti; fascia = disaccordo tra le reti + variabilità di Poisson */
-    const gm=l=>l>Math.LN2?minMag+Math.log10(l/Math.LN2)/bGR:S.floor;   /* magnitudo massima mediana del giorno (Gutenberg-Richter) */
-    const fN=Array.from({length:H},(_,h)=>{const v=res.fut.map(f=>f[h]);const mean=v.reduce((a,b)=>a+b,0)/v.length;
-      const lo=Math.max(0,Math.min(...v)-1.28*Math.sqrt(Math.min(...v))),hi=Math.max(...v)+1.28*Math.sqrt(Math.max(...v));return{mean,lo,hi};});
-    const fM=fN.map(v=>({mean:gm(v.mean),lo:gm(Math.max(v.lo,1e-3)),hi:gm(v.hi)}));
+    const sim=_nnSimulate(res.parts,H,minMag,bGR,S.floor);
+    const fN=sim.fN,fM=sim.fM;
     const fut=fN.reduce((a,b)=>a+b.mean,0);
     const epi=_nnPseudoEpi(S,zone,minMag,fut,H,strong);
     const hist=strong?_nnHistory(zone,strong,H,epi.b,fut,minMag):null;
     bar.style.width='100%';
-    _nnLast={zone,minMag,H,S,fN,fM,maeNN,maePers,capped:false,tot,days,epi,hist,yrs};
+    _nnLast={zone,minMag,H,S,fN,fM,maeNN,maePers,capped:false,tot,days,epi,hist,yrs,sim};
     _nnRender(_nnLast);
     st.textContent=`Fatto: ${tot.toLocaleString('it-IT')} eventi in ${S.nd.toLocaleString('it-IT')} giorni${days==='all'?' (tutto il catalogo INGV dal 1985)':''}, ${NN_ENS} reti addestrate${strong?', più '+strong.length.toLocaleString('it-IT')+' terremoti storici per il confronto':''}.`;st.className='status ok';
   }catch(e){
@@ -8109,6 +8143,7 @@ async function _nnRenderEpi(R){
   setTimeout(()=>{_nnMap.invalidateSize();if(b.length>1)_nnMap.fitBounds(b,{padding:[30,30],maxZoom:9});else _nnMap.setView(b[0],9);},60);
 }
 
+function _nnPct(p){return p<0.01?'<1%':p>0.99?'>99%':Math.round(p*100)+'%';}
 function _nnRender(R){
   const {zone,minMag,H,S,fN,fM}=R;
   const out=document.getElementById('nnOut');out.style.display='';
@@ -8130,14 +8165,19 @@ function _nnRender(R){
       <div style="font-size:11px;color:var(--muted);margin-top:2px;">range ${Math.round(futLo)}–${Math.round(futHi)}</div></div>
     <div class="eqd-box"><div class="k">Osservati ultimi ${H} gg</div><div class="v" style="color:var(--muted);">${Math.round(past)}</div></div>
     <div class="eqd-box"><div class="k">Mag. max giornaliera tipica</div><div class="v" style="color:#fdba74;">${mxFut.toFixed(1)}</div></div>
-    <div class="eqd-box"><div class="k">Mag. max ultimi ${H} gg</div><div class="v" style="color:var(--muted);">${mxPast?mxPast.toFixed(1):'—'}</div></div>`;
+    <div class="eqd-box"><div class="k">Mag. max ultimi ${H} gg</div><div class="v" style="color:var(--muted);">${mxPast?mxPast.toFixed(1):'—'}</div></div>
+    ${R.sim?`<div class="eqd-box"><div class="k">Probabilità di uno sciame</div><div class="v">${_nnPct(R.sim.pSwarm)}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">almeno un giorno con ${R.sim.swarmThr} o più eventi</div></div>
+    <div class="eqd-box"><div class="k">Probabilità di M${R.sim.bigM.toFixed(1)}+</div><div class="v">${_nnPct(R.sim.pBig)}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">nei prossimi ${H} giorni, nella zona</div></div>`:''}`;
   const better=R.maeNN<R.maePers;
   document.getElementById('nnVal').innerHTML=`<b>Verifica sugli ultimi ${NN_VAL} giorni</b> (dati nascosti alla rete durante l'addestramento):
     errore medio <b>${R.maeNN.toFixed(1)}</b> eventi/giorno, contro <b>${R.maePers.toFixed(1)}</b> del metodo banale "media degli ultimi 7 giorni".
     ${better?'La rete ha fatto meglio del riferimento banale.':'La rete <b>non</b> ha battuto il riferimento banale: prendi la tendenza con molta cautela.'}
     <br>Addestramento su ${R.S.nd.toLocaleString('it-IT')} giorni di dati INGV${R.days==='all'?' (catalogo completo dal 1985)':''}.
     La previsione somma due parti: il <b>livello normale</b> della zona (media recente, senza le repliche) e le <b>repliche</b> dei terremoti già avvenuti, che calano nel tempo secondo la legge di Omori; la rete impara quanto pesa ciascuna.
-    Dopo una sequenza la curva scende giorno per giorno; in una zona tranquilla resta piatta vicino al livello normale, perché lì non c'è niente di prevedibile in più.`;
+    Dopo una sequenza la curva media scende giorno per giorno; senza sequenze in corso resta piatta, perché nessuno può sapere in anticipo quale giorno avrà più scosse.
+    Per questo l'app simula anche ${R.sim?R.sim.NS:400} futuri possibili, in cui ogni scossa simulata può generare le sue repliche: i tratteggi ne mostrano tre, la fascia contiene 8 futuri su 10, e da lì vengono le probabilità di sciame e di scossa forte.`;
   const hb=document.getElementById('nnHistBox'),h=R.hist;
   if(h){
     const pc=v=>v<0.001?'<0,1%':v<0.01?(v*100).toFixed(1).replace('.',',')+'%':(v*100).toFixed(0)+'%';
@@ -8182,14 +8222,24 @@ function _nnDraw(R){
   };
   /* --- conteggi --- */
   {const {ctx,w,h}=_nnCanvas('nnChart',190);
-   const ymax=Math.max(1,...obsN,...fN.map(v=>v.hi))*1.1,bw=(w-pad.l-pad.r)/tot;
+   /* scala sulle ultime settimane e sulla previsione: i picchi più vecchi vengono tagliati in cima */
+   const q95=obsN.slice().sort((a,b)=>a-b)[Math.floor(obsN.length*.95)]||0;
+   const ymax=Math.max(3,q95*1.15,...obsN.slice(-Math.min(SHOW,30)),...fN.map(v=>v.hi),...(R.sim?R.sim.scen.flat():[]))*1.2,bw=(w-pad.l-pad.r)/tot;
    const Y=v=>h-pad.b-(h-pad.t-pad.b)*v/ymax,Xc=i=>pad.l+(i+.5)*bw;
    grid(ctx,w,h,ymax,v=>v.toFixed(0));
    ctx.fillStyle='rgba(194,65,12,.6)';
-   obsN.forEach((v,i)=>{const y=Y(v);ctx.fillRect(pad.l+i*bw+bw*.12,y,Math.max(1,bw*.76),h-pad.b-y);});
+   obsN.forEach((v,i)=>{const y=Y(Math.min(v,ymax));ctx.fillRect(pad.l+i*bw+bw*.12,y,Math.max(1,bw*.76),h-pad.b-y);});
+   ctx.save();ctx.fillStyle='#9A3412';ctx.font='600 10px Roboto,system-ui,sans-serif';ctx.textAlign='center';
+   for(let i=0;i<obsN.length;){if(obsN[i]<=ymax){i++;continue;}let j=i,k=i;while(j<obsN.length&&obsN[j]>ymax){if(obsN[j]>obsN[k])k=j;j++;}
+     ctx.fillText('▲'+Math.round(obsN[k]),Math.min(w-pad.r-14,Math.max(pad.l+14,Xc(k))),pad.t+8);i=j;}
+   ctx.restore();
    ctx.fillStyle='rgba(162,28,175,.18)';ctx.beginPath();
    fN.forEach((v,i)=>{const x=Xc(SHOW+i);i?ctx.lineTo(x,Y(v.hi)):ctx.moveTo(x,Y(v.hi));});
    for(let i=fN.length-1;i>=0;i--)ctx.lineTo(Xc(SHOW+i),Y(fN[i].lo));ctx.closePath();ctx.fill();
+   /* futuri d'esempio dalla simulazione */
+   if(R.sim&&R.sim.scen){const cols=['rgba(29,78,216,.55)','rgba(21,128,61,.6)','rgba(194,65,12,.75)'];
+     R.sim.scen.forEach((sc,k)=>{ctx.strokeStyle=cols[k];ctx.lineWidth=1.3;ctx.setLineDash([3,2]);ctx.beginPath();ctx.moveTo(Xc(SHOW-1),Y(obsN[SHOW-1]));
+       sc.forEach((v,i)=>ctx.lineTo(Xc(SHOW+i),Y(v)));ctx.stroke();});ctx.setLineDash([]);}
    ctx.strokeStyle='#A21CAF';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(Xc(SHOW-1),Y(obsN[SHOW-1]));
    fN.forEach((v,i)=>ctx.lineTo(Xc(SHOW+i),Y(v.mean)));ctx.stroke();ctx.lineWidth=1;
    today(ctx,w,h);axisDates(ctx,w,h);}
