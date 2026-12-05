@@ -1,0 +1,35 @@
+name: probe-sismo (temporaneo)
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/probe-sismo.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pagina elenco
+        run: |
+          B='https://nuke.nprotezionecivile.it/Sismogrammiindiretta/'
+          curl -4 -sSL -m 40 -A 'Mozilla/5.0' "${B}tabid/647/Default.aspx" -o main.html || true
+          wc -c main.html
+          echo '--- link sismogrammi ---'
+          grep -oiE 'href="[^"]*tabid/[0-9]+/Default\.aspx"[^>]*>[^<]{0,80}' main.html | sed 's/&amp;/\&/g' | sort -u | head -150
+          echo '--- testo "Marco" ---'
+          grep -oiE '.{0,200}marco.{0,200}' main.html | head -20
+          echo '--- immagini drums ---'
+          grep -oiE '(drums|Portals)[^"'"'"' ]*\.(png|gif|jpg)' main.html | sort -u | head -80
+      - name: Pagine con San Marco
+        run: |
+          for u in $(grep -oiE 'href="[^"]*(marco|cavoti)[^"]*"' main.html | sed -E 's/href="//;s/"$//' | sort -u); do
+            case "$u" in http*) U="$u";; /*) U="https://nuke.nprotezionecivile.it$u";; *) U="https://nuke.nprotezionecivile.it/Sismogrammiindiretta/$u";; esac
+            echo "=== $U"; curl -4 -sSL -m 40 -A 'Mozilla/5.0' "$U" -o p.html || true
+            grep -oiE '(drums|Portals)[^"'"'"' ]*\.(png|gif|jpg)' p.html | sort -u | head
+            grep -oiE '.{0,120}(\.ehz|\.shz|\.hhz).{0,60}' p.html | head
+          done
+      - name: Prova immagini candidate
+        run: |
+          for c in bn.smc bn.sma bn.smd bn.smdc bn.sanmarco bn.smc01 bn.cav bn.cavot; do
+            for n in "" 0 1; do echo -n "$c$n: "; curl -4 -s -o /dev/null -w "%{http_code} %{content_type}\n" -m 20 "https://nuke.nprotezionecivile.it/drums/${c}${n}.ehz.png"; done
+          done
+          echo '--- elenco cartella drums ---'
+          curl -4 -sSL -m 30 -A 'Mozilla/5.0' "https://nuke.nprotezionecivile.it/drums/" | grep -oiE 'href="[^"]+\.png"' | head -100
