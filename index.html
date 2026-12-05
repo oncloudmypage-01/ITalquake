@@ -1513,6 +1513,10 @@ body.map-fs-on{overflow:hidden;}
 .mon-row .n b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .mon-row .n span{font-size:12px;color:#5F574F;}
 .mon-mag{width:42px;height:30px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#FFFFFF;font-weight:700;font-size:14px;}
+.mon-play{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px;border-radius:8px;background:#FBEADB;color:#C2410C;font-size:12px;font-weight:700;}
+.mon-play svg{width:11px;height:11px;}
+.mon-row.on{background:#FFF8F3;}
+.mon-more{width:100%;min-height:44px;border:none;background:none;color:#C2410C;font:600 13.5px var(--font);cursor:pointer;}
 .mon-tag{font-size:10.5px;font-weight:700;color:#5F574F;background:#EFE8DC;border-radius:6px;padding:3px 6px;flex-shrink:0;}
 .mon-video{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#1C1917;}
 .mon-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
@@ -2524,7 +2528,7 @@ body.sv-on{overflow:hidden;}
         </div>
       </section>
       <section class="panel" style="margin-top:12px;">
-        <div class="panel-header"><h2>Localizzazione INGV</h2><p>L'ultimo terremoto localizzato dall'INGV nell'ultima ora, per confrontarlo con quello mostrato da GlobalQuake</p></div>
+        <div class="panel-header"><h2>Localizzazioni INGV</h2><p>I terremoti localizzati dall'INGV che si possono ancora rivedere nella diretta (ultime 12 ore). Toccane uno e il video torna a 10 secondi prima della scossa.</p></div>
         <div id="monIngv" class="mon-feed"><div class="felt-p" style="padding:0 16px 14px">In attesa dei dati…</div></div>
       </section>
       <div class="footer-note" style="line-height:1.5">
@@ -3054,6 +3058,33 @@ body.sv-on{overflow:hidden;}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./nestore/nestore-core.js"></script>
+<script>
+/* Doppio tocco per ingrandire le mappe anche su iPhone (Safari non lo trasforma in
+   "doppio clic" come Android). Vale per tutte le mappe Leaflet dell'app. */
+(function(){
+  if(!window.L||!L.Map)return;
+  /* evita il doppio ingrandimento dove il browser manda anche il doppio clic */
+  const orig=L.Map.DoubleClickZoom.prototype._onDoubleClick;
+  L.Map.DoubleClickZoom.prototype._onDoubleClick=function(e){if(Date.now()-(this._map._itqTap||0)<700)return;return orig.call(this,e);};
+  L.Map.addInitHook(function(){
+    if(!this.options.doubleClickZoom)return;
+    const map=this,el=map.getContainer();let last=null,start=null,multi=false;
+    (window._itqMaps=window._itqMaps||[]).push(map);
+    el.addEventListener('touchstart',e=>{multi=e.touches.length>1;if(e.touches.length===1){const t=e.touches[0];start={x:t.clientX,y:t.clientY,at:Date.now()};}},{passive:true});
+    el.addEventListener('touchend',e=>{
+      if(multi||!start||e.touches.length)return;
+      const t=e.changedTouches[0],now=Date.now();
+      if(Math.hypot(t.clientX-start.x,t.clientY-start.y)>12||now-start.at>350){last=null;return;}   /* era un trascinamento */
+      if(last&&now-last.at<350&&Math.hypot(t.clientX-last.x,t.clientY-last.y)<40){
+        last=null;map._itqTap=now;
+        if(e.cancelable)e.preventDefault();
+        const pt=map.mouseEventToContainerPoint(t);
+        map.setZoomAround(pt,map.getZoom()+1);
+      }else last={x:t.clientX,y:t.clientY,at:now};
+    },{passive:false});
+  });
+})();
+</script>
 <script>
 /* ── Pulsante "tutto schermo" su ogni mappa: la mappa viene spostata in <body>
    (così nessun contenitore la limita) e rimessa al suo posto all'uscita.
@@ -6350,18 +6381,35 @@ function monRenderProv(){
     <div class="prov-n">Confrontala con zona e magnitudo che GlobalQuake mostra nel video.</div>
     <button type="button" class="prov-gq" onclick="gqReplayProv(0)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Riguarda dall'inizio della scossa</button></div></div>`:'';
 }
+let _monEvs=[],_monAll=false,_monSel=null;
 async function monLoadIngv(){
   const box=document.getElementById('monIngv');if(!box)return;
   try{
-    const since=new Date(Date.now()-3600e3).toISOString().slice(0,19);
-    const r=await fetch(`${EQ_BASE}?format=text&starttime=${since}&orderby=time&minlat=35&maxlat=48&minlon=6&maxlon=19.5&limit=5`,{signal:AbortSignal.timeout(20000),cache:'no-store'});
-    const evs=r.status===204?[]:parseEqText(await r.text(),999);
-    if(!evs.length){box.innerHTML='<div class="felt-p" style="padding:0 16px 14px">Nessun terremoto localizzato dall\'INGV nell\'ultima ora. Le localizzazioni arrivano di solito qualche minuto dopo la stima provvisoria.</div>';return;}
-    box.innerHTML=evs.map(e=>{const t=Date.parse(e.time),ago=Math.round((Date.now()-t)/60000);
-      return `<div class="mon-row" style="cursor:default"><span class="mon-mag" style="background:${magCol(e.mag)}">${e.mag.toFixed(1)}</span>
-        <span class="n"><b>${_esc(e.place)}</b><span>${_hm(t)} · ${ago<1?'adesso':ago+' min fa'} · ${e.depth.toFixed(0)} km di profondità</span></span>
-        <span class="mon-tag">${_esc(e.magType||'')}</span></div>`;}).join('');
+    const since=new Date(Date.now()-(GQ_DVR_H*3600e3-120000)).toISOString().slice(0,19);
+    const r=await fetch(`${EQ_BASE}?format=text&starttime=${since}&orderby=time&minlat=35&maxlat=48&minlon=6&maxlon=19.5&limit=200`,{signal:AbortSignal.timeout(20000),cache:'no-store'});
+    _monEvs=(r.status===204?[]:parseEqText(await r.text(),999)).filter(e=>gqCanReplay(_utcMs(e.time)));
+    monRenderIngv();
   }catch(e){box.innerHTML='<div class="felt-p" style="padding:0 16px 14px">Dati INGV non raggiungibili al momento.</div>';}
+}
+function monRenderIngv(){
+  const box=document.getElementById('monIngv');if(!box)return;
+  const evs=_monEvs;
+  if(!evs.length){box.innerHTML='<div class="felt-p" style="padding:0 16px 14px">Nessun terremoto localizzato dall\'INGV nelle ultime 12 ore. Le localizzazioni arrivano di solito qualche minuto dopo la stima provvisoria.</div>';return;}
+  const show=_monAll?evs:evs.slice(0,10);
+  box.innerHTML=show.map((e,i)=>{const t=_utcMs(e.time),ago=Math.round((Date.now()-t)/60000);
+    const agoS=ago<1?'adesso':ago<60?ago+' min fa':Math.floor(ago/60)+' h'+(ago%60?' '+(ago%60)+' min':'')+' fa';
+    return `<button type="button" class="mon-row${_monSel===e.id?' on':''}" onclick="monReplayIngv(${i})" aria-label="Rivedi nel video il terremoto M${e.mag.toFixed(1)} ${_esc(e.place)}">
+      <span class="mon-mag" style="background:${magCol(e.mag)}">${e.mag.toFixed(1)}</span>
+      <span class="n"><b>${_esc(e.place)}</b><span>${gqHm(t)} · ${agoS} · ${e.depth.toFixed(0)} km di profondità</span></span>
+      <span class="mon-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Rivedi</span></button>`;}).join('')+
+    (evs.length>10?`<button type="button" class="mon-more" onclick="_monAll=!_monAll;monRenderIngv()">${_monAll?'Mostra meno':'Mostra tutti ('+evs.length+')'}</button>`:'');
+}
+function monReplayIngv(i){
+  const e=_monEvs[i];if(!e)return;
+  _monSel=e.id;monRenderIngv();
+  const t=_utcMs(e.time);
+  gqReplay(t-10000,`M${e.mag.toFixed(1)} ${e.place}`,t);
+  const v=document.getElementById('gqReplay');if(v)v.scrollIntoView({behavior:'smooth',block:'start'});
 }
 /* iPhone: se la pagina si sposta di lato per qualsiasi motivo, la riporta subito a posto */
 (function(){
@@ -6516,11 +6564,16 @@ const PALMIERI_IMG=true;
 const PALM_BASE='https://nuke.nprotezionecivile.it/Sismogrammiindiretta/';
 const PALMIERI=[
   ['Benevento',[['Benevento','BN013','Benevento/tabid/743/Default.aspx','bn.bn013.ehz'],['Airola','AIR06','Airola/tabid/650/Default.aspx','bn.air06.ehz'],
-    ['Baselice','BAS04','Baselice/tabid/649/Default.aspx','bn.bas04.ehz'],['Ceppaloni','CEP32','Ceppaloni/tabid/786/Default.aspx','bn.cep32.ehz'],
-    ['Circello','','Morcone/tabid/750/Default.aspx','am.r4e40.ehz'],['Cusano Mutri','CUM07','CusanoMutri/tabid/707/Default.aspx','bn.cum07.ehz'],
-    ['Pannarano','CAU40','Pannarano/tabid/653/Default.aspx','bn.cau40.ehz']]],
-  ['Avellino',[['Altavilla Irpina','ALT12','AltavillaIrpinaAV/tabid/745/Default.aspx','bn.alt12.ehz'],['Bonito','BON33','MirabellaEclano/tabid/774/Default.aspx','bn.BON33.ehz'],
+    ['Baselice','BAS04','Baselice/tabid/649/Default.aspx','bn.bas04.ehz'],['Buonalbergo','BAL01','Buonalbergo/tabid/651/Default.aspx','bn.bal01.ehz'],
+    ['Ceppaloni','CEP32','Ceppaloni/tabid/786/Default.aspx','bn.cep32.ehz'],['Circello','','Circello/tabid/750/Default.aspx','am.r4e40.ehz'],
+    ['Cusano Mutri','CUM07','CusanoMutri/tabid/707/Default.aspx','bn.cum07.ehz'],['Faicchio','FA02','Faicchio/tabid/652/Default.aspx','bn.fa02.ehz'],
+    ['Pannarano','CAU40','Pannarano/tabid/653/Default.aspx','bn.cau40.ehz'],['Pesco Sannita','PS009','PescoSannita/tabid/654/Default.aspx','bn.ps009.ehz'],
+    ['San Marco dei Cavoti','JAN43','SANMARCODEICAVOTI/tabid/770/Default.aspx','bn.jan43.hhz'],['Sant\'Angelo a Cupolo','SGC08','SAngeloaCupolo/tabid/683/Default.aspx','bn.sgc08.ehz'],
+    ['Sant\'Arcangelo Trimonte','STR32','SArcangeloTrimonte/tabid/785/Default.aspx','bn.str32.ehz'],['Sassinoro','SAS10','Sassinoro/tabid/717/Default.aspx','bn.sas10.ehz'],
+    ['Torrecuso','TOR05','Torrecuso/tabid/648/Default.aspx','bn.tor05.ehz']]],
+  ['Avellino',[['Altavilla Irpina','ALT12','AltavillaIrpinaAV/tabid/745/Default.aspx','bn.alt12.ehz'],['Bonito','BON33','Bonito/tabid/774/Default.aspx','bn.BON33.ehz'],
     ['Carife','CAR22','Carife/tabid/749/Default.aspx','bn.car22.ehz'],['Guardia dei Lombardi','','GuardiadeiLombardiAV/tabid/765/Default.aspx','am.ra877.ehz']]],
+  ['Caserta',[['Vairano Patenora','VAI25','VairanoPatenora/tabid/758/Default.aspx','bn.vai25.ehz']]],
   ['Napoli',[['Forio d\'Ischia','CISCH','FORIODISCHIA/tabid/766/Default.aspx','bn.cisch.ehz'],['Forio d\'Ischia – Montecorvo','FOR28','FORIO/tabid/775/Default.aspx','bn.for28.ehz']]],
   ['Campobasso',[['Ferrazzano','FER23','FerrazzanoCB/tabid/752/Default.aspx','bn.fer23.ehz'],['Larino','','Larino/tabid/759/Default.aspx','am.r5c0a.shz'],
     ['Riccia','RIC12','RicciaCB/tabid/744/Default.aspx','bn.ric12.ehz']]],
@@ -7625,7 +7678,7 @@ const NN_ZONES=HC_ZONES.concat([
   {n:'Campi Flegrei e Vesuvio', lat:40.83, lon:14.25, r:25},
   {n:'Etna', lat:37.75, lon:15.0, r:35}
 ]);
-const NN_WIN=28, NN_VAL=30, NN_ENS=5, NN_HID=[32,16], NN_FEAT=4;
+const NN_WIN=28, NN_VAL=30, NN_ENS=5, NN_HID=[32,16], NN_FEAT=4, NN_L2=1e-3;
 let _nnInited=false,_nnRunning=false,_nnCache=null,_nnLast=null,_nnMap=null,_nnLayer=null;
 
 function initRete(){
@@ -7661,6 +7714,17 @@ function _nnBackward(net,acts,y){
   const n=net.L.length,out=acts[n];
   let d=new Float64Array(out.length);
   for(let j=0;j<out.length;j++)d[j]=2*(out[j]-y[j]);
+  for(let li=n-1;li>=0;li--){
+    const ly=net.L[li],a=acts[li],dp=new Float64Array(ly.nin);
+    for(let j=0;j<ly.nout;j++){const off=j*ly.nin,dj=d[j];ly.gb[j]+=dj;
+      for(let i=0;i<ly.nin;i++){ly.gW[off+i]+=dj*a[i];dp[i]+=ly.W[off+i]*dj;}}
+    if(li>0)for(let i=0;i<ly.nin;i++)dp[i]*=1-a[i]*a[i];
+    d=dp;
+  }
+}
+/* come _nnBackward, ma riceve direttamente il gradiente dell'uscita (perdita di Poisson) */
+function _nnBackwardG(net,acts,g){
+  const n=net.L.length;let d=Float64Array.from(g);
   for(let li=n-1;li>=0;li--){
     const ly=net.L[li],a=acts[li],dp=new Float64Array(ly.nin);
     for(let j=0;j<ly.nout;j++){const off=j*ly.nin,dj=d[j];ly.gb[j]+=dj;
@@ -7845,47 +7909,88 @@ function _nnHistory(zone,strong,H,b,fut,minMag){
 }
 
 /* ── Addestramento in un processo separato (Web Worker): l'app resta fluida ── */
+/* La rete prevede DIRETTAMENTE ogni giorno futuro (1, 2, … H giorni avanti), invece di
+   riusare le proprie previsioni come dati: così non si "appiattisce" dopo pochi passi.
+   Tra gli ingressi c'è il calo atteso delle repliche dei terremoti già avvenuti (legge
+   di Omori), che dà alla previsione la forma giusta dopo una sequenza. L'uscita è il
+   numero atteso di eventi, relativo al livello medio dell'anno precedente, addestrata
+   con la perdita di Poisson (adatta ai conteggi). */
 function _nnWorkerSrc(){
-  const fns=[_nnRng,_nnInit,_nnForward,_nnBackward,_nnStep].map(f=>f.toString()).join('\n');
+  const fns=[_nnRng,_nnInit,_nnForward,_nnBackwardG,_nnStep].map(f=>f.toString()).join('\n');
   return fns+`
-function feat(F,P,t,W){const nf=F.length,x=new Float64Array(W*nf+2);
-  for(let f=0;f<nf;f++){const s=F[f],o=f*W;for(let k=0;k<W;k++)x[o+k]=s[t-W+k];}
-  const c=F[0];let a90,a365;
-  if(P){a90=(P[t]-P[Math.max(0,t-90)])/Math.min(90,t);a365=(P[t]-P[Math.max(0,t-365)])/Math.min(365,t);}
-  else{let s=0,n=0;for(let k=t-1;k>=Math.max(0,t-365);k--){s+=c[k];n++;if(n===90)a90=s/90;}a365=s/n;if(a90==null)a90=a365;}
-  x[W*nf]=a90;x[W*nf+1]=a365;return x;}
-onmessage=async ev=>{
-  const{F,trainIdx,valIdx,allIdx,H,W,hid,ens,epochs,cFloor,mLo,eTail,rTail}=ev.data;
-  const P=new Float64Array(F[0].length+1);for(let t=0;t<F[0].length;t++)P[t+1]=P[t]+F[0][t];
-  const X=t=>feat(F,P,t,W),Y=t=>[F[0][t],F[1][t]];
-  const nets=[];const total=ens*(epochs*trainIdx.length+Math.round(epochs*.3)*allIdx.length);let done=0,lastP=0;
+const NN_L2=${NN_L2};
+onmessage=ev=>{
+  let{c,n,b,P,E,R,DS,H,W,hid,ens,epochs,valStart,lastFull,nd}=ev.data;
+  const LAG=365,K=new Float64Array(LAG+H+2);for(let L=1;L<K.length;L++)K[L]=Math.pow(L+0.3,-1.1);
+  /* attività attesa dalle repliche di quanto è già avvenuto: origine t, giorno t+h-1 */
+  const omori=(t,h)=>{let s=0;for(let d=Math.max(0,t-LAG);d<t;d++)if(P[d])s+=P[d]*K[t+h-1-d];return s;};
+  const OM=new Map();
+  const om=(t,h)=>{let a=OM.get(t);if(!a){a=new Float32Array(H+1).fill(-1);OM.set(t,a);}if(a[h]<0)a[h]=omori(t,h);return a[h];};
+  const avg=(arr,t,k)=>{let s=0,m=0;for(let i=Math.max(0,t-k);i<t;i++){s+=arr[i];m++;}return m?s/m:0;};
+  const NIN=W+11;
+  const feat=(t,h)=>{const x=new Float64Array(NIN);
+    for(let k=0;k<W;k++)x[k]=c[t-W+k];
+    x[W]=avg(c,t,3);x[W+1]=avg(c,t,7);x[W+2]=avg(c,t,30);x[W+3]=avg(c,t,90);
+    x[W+4]=avg(E,t,7);x[W+5]=avg(R,t,7);x[W+6]=DS[t];
+    x[W+7]=h/H;x[W+8]=(h/H)*(h/H);
+    const bt=b[t];x[W+9]=Math.log((om(t,h)+0.02*bt)/bt);x[W+10]=Math.log((om(t,1)+0.02*bt)/bt);
+    return x;};
+  /* previsione = fondo della zona + repliche (Omori): la rete regola il peso delle due parti.
+     Il "fondo" è la media dell'anno precedente SENZA le repliche stimate, altrimenti
+     dopo una sequenza il livello normale risulterebbe gonfiato. */
+  const A1=new Float64Array(nd+1);for(let t=0;t<=nd;t++)A1[t]=om(t,1);
+  let kap=0;const bb=Float64Array.from(b);
+  for(let it=0;it<3;it++){
+    let sxy=0,sxx=0;for(let t=Math.max(W,90);t<valStart;t++){const r=n[t]-bb[t];sxy+=A1[t]*r;sxx+=A1[t]*A1[t];}
+    kap=sxx>0?Math.max(0,sxy/sxx):0;
+    let sum=0;const q=[];for(let t=0;t<=nd;t++){bb[t]=q.length?sum/q.length+0.05:b[t];if(t<nd){const v=Math.max(0,n[t]-kap*A1[t]);q.push(v);sum+=v;if(q.length>365)sum-=q.shift();}}
+  }
+  b=bb;
+  const lam=(net,t,h)=>{const acts=_nnForward(net,feat(t,h)),o=acts[acts.length-1];
+    const o1=Math.max(-5,Math.min(5,o[0])),o2=Math.max(-5,Math.min(5,o[1]));
+    const bg=b[t]*Math.exp(o1),af=kap*om(t,h)*Math.exp(o2);
+    return{acts,l:bg+af+1e-6,bg,af};};
+  const t0=Math.max(W,90);
+  const origins=last=>{const a=[];for(let t=t0;t<=last;t++)a.push(t);return a;};
+  const trainO=origins(valStart-1),allO=origins(lastFull);
+  const total=ens*epochs*(trainO.length+Math.round(allO.length*.4))*2;let done=0,lastP=0;
+  const nets=[],val=[],fut=[];
   for(let k=0;k<ens;k++){
-    const rng=_nnRng(1234+k*977);
-    const net=_nnInit([W*F.length+2,...hid,2],rng);
-    const run=(set,eps)=>{const ord=set.slice();
+    const rng=_nnRng(4321+k*977);
+    const net=_nnInit([NIN,...hid,2],rng);
+    const run=(O,maxDay,eps)=>{const ord=O.slice();
       for(let ep=0;ep<eps;ep++){
         for(let i=ord.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const tmp=ord[i];ord[i]=ord[j];ord[j]=tmp;}
-        const lr=0.003*(1-0.6*ep/Math.max(1,eps));
-        for(let b=0;b<ord.length;b+=32){const bt=ord.slice(b,b+32);
-          for(const t of bt)_nnBackward(net,_nnForward(net,X(t)),Y(t));
-          _nnStep(net,bt.length,lr,1e-3);}
-        done+=ord.length;const p=done/total;if(p-lastP>0.01){lastP=p;postMessage({type:'prog',p,k});}
+        const lr=0.004*(1-0.7*ep/Math.max(1,eps));let cnt=0;
+        for(const t of ord){
+          for(let r=0;r<2;r++){
+            const hmax=Math.min(H,maxDay-t+1);if(hmax<1)continue;
+            const h=1+Math.floor(rng()*hmax),y=n[t+h-1];
+            const{acts,l,bg,af}=lam(net,t,h);
+            const q=1-y/l,cl=v=>Math.max(-5,Math.min(5,v));
+            _nnBackwardG(net,acts,[cl(q*bg),cl(q*af)]);
+            if(++cnt%32===0)_nnStep(net,32,lr,NN_L2);
+          }
+          done+=2;
+        }
+        if(cnt%32)_nnStep(net,cnt%32,lr,NN_L2);
+        const p=done/total;if(p-lastP>0.01){lastP=p;postMessage({type:'prog',p,k});}
       }};
-    run(trainIdx,epochs);
-    net.val=valIdx.map(t=>Array.from(_nnForward(net,X(t))[hid.length+1]));
-    run(allIdx,Math.max(1,Math.round(epochs*.3)));
+    /* taratura finale del "fondo" sull'anno che precede (giorni fino a "fine") */
+    /* (solo giorni "normali": quelli dominati dalle repliche o con un evento forte non contano) */
+    const calib=fine=>{let sn=0,sb=0,sa=0,k=0;for(let t=Math.max(t0,fine-119);t<=fine;t++){const r=lam(net,t,1);
+        if(r.af>0.3*r.bg||P[t]>=40)continue;sn+=n[t];sb+=r.bg;sa+=r.af;k++;}
+      return sb>0&&k>=30?Math.max(0.5,Math.min(2,(sn-sa)/sb)):1;};
+    run(trainO,valStart-1,epochs);
+    /* verifica onesta: un giorno avanti, sui giorni nascosti durante l'addestramento */
+    const sv=calib(valStart-1);
+    const v=[];for(let t=valStart;t<=lastFull;t++){const r=lam(net,t,1);v.push(sv*r.bg+r.af);}val.push(v);
+    run(allO,lastFull,Math.max(1,Math.round(epochs*.4)));
+    const sf=calib(lastFull);
+    const f=[];for(let h=1;h<=H;h++){const r=lam(net,nd,h);f.push(sf*r.bg+r.af);}fut.push(f);
     nets.push(net);
   }
-  const traj=nets.map(net=>{
-    const FF=F.map(s=>Array.from(s)),oc=[],om=[];
-    for(let h=0;h<H;h++){
-      const t=FF[0].length,o=_nnForward(net,feat(FF,null,t,W))[hid.length+1];
-      const cv=Math.max(cFloor,o[0]),mv=Math.min(Math.max(o[1],mLo),3);
-      FF[0].push(cv);FF[1].push(mv);FF[2].push(eTail);FF[3].push(rTail);oc.push(cv);om.push(mv);
-    }
-    return{oc,om};
-  });
-  postMessage({type:'done',val:nets.map(n=>n.val),traj});
+  postMessage({type:'done',val,fut,valStart,kap});
 };`;
 }
 function _nnTrain(job,onProg){
@@ -7924,31 +8029,38 @@ async function runRete(){
     const m=S.mx.map(v=>((v==null?S.floor:v)-minMag)/2);
     const E=_nnStd(S.en.map(v=>Math.log10(1+v))).z;
     const R=zone.all?c.map(()=>0):_nnStd(S.ring.map(v=>Math.log1p(v))).z;
-    const unC=v=>Math.max(0,Math.expm1(v*sd+mu+bLast)),unCt=(v,t)=>Math.max(0,Math.expm1(v*sd+mu+base[t])),unM=v=>v*2+minMag;
-    const W=NN_WIN;
-    const allIdx=[];for(let t=Math.max(W,30);t<S.nd;t++)allIdx.push(t);
-    const trainIdx=allIdx.filter(t=>t<S.nd-NN_VAL),valIdx=allIdx.filter(t=>t>=S.nd-NN_VAL);
-    const big=allIdx.length>3000;
-    const hid=big?[48,24]:NN_HID;
-    const epochs=Math.round(Math.max(4,Math.min(80,(big?90000:30000)/trainIdx.length)));
-    const eTail=E.slice(-14).reduce((a,b)=>a+b,0)/14,rTail=R.slice(-14).reduce((a,b)=>a+b,0)/14;
-    const yrs=(S.nd/365.25);
-    st.textContent=`Addestro ${NN_ENS} reti su ${allIdx.length.toLocaleString('it-IT')} giorni (${yrs>=2?Math.round(yrs)+' anni':'1 anno'})…`;
-    const res=await _nnTrain({F:[Float64Array.from(c),Float64Array.from(m),Float64Array.from(E),Float64Array.from(R)],
-      trainIdx,valIdx,allIdx,H,W,hid,ens:NN_ENS,epochs,cFloor:(Math.log1p(0)-bLast-mu)/sd,mLo:(S.floor-minMag)/2,eTail,rTail},
-      (p,k)=>{bar.style.width=(30+70*p).toFixed(0)+'%';st.textContent=`Addestro la rete ${k+1} di ${NN_ENS} su ${allIdx.length.toLocaleString('it-IT')} giorni… ${Math.round(p*100)}%`;});
-    /* validazione onesta sugli ultimi 30 giorni (reti non ancora rifinite) */
-    let maeNN=0,maePers=0;
-    valIdx.forEach((t,i)=>{
-      const pred=res.val.reduce((a,v)=>a+unCt(v[i][0],t),0)/res.val.length;
+    const W=NN_WIN,nd=S.nd;
+    /* livello medio dell'anno precedente (eventi/giorno), riferimento della rete */
+    const bAvg=new Float64Array(nd+1);{let sum=0;const q=[];
+      for(let t=0;t<=nd;t++){bAvg[t]=q.length?sum/q.length+0.05:S.nAdj[0]+0.05;if(t<nd){q.push(S.nAdj[t]);sum+=S.nAdj[t];if(q.length>365)sum-=q.shift();}}}
+    /* "produttività" giornaliera dei terremoti avvenuti (per il calo delle repliche, legge di Omori) */
+    /* solo gli eventi almeno un grado sopra la soglia generano "repliche": i piccoli eventi
+       di fondo sono già nel livello medio, contarli due volte lo abbasserebbe */
+    const Pd=new Float64Array(nd);for(const e of S.zevs)if(e.mag>=minMag+1)Pd[e.d]+=Math.pow(10,0.8*(e.mag-minMag));
+    /* giorni dall'ultimo evento forte della zona (M ≥ soglia + 1,5) */
+    const DS=new Float64Array(nd+1);{let last=-1e9;const byDay=new Float64Array(nd);for(const e of S.zevs)if(e.mag>=minMag+1.5)byDay[e.d]=1;
+      for(let t=0;t<=nd;t++){DS[t]=Math.log1p(Math.min(3650,t-last))/8;if(t<nd&&byDay[t])last=t;}}
+    const lastFull=nd-2,valStart=nd-1-NN_VAL;
+    const big=nd>3000,hid=big?[32,16]:NN_HID;
+    const epochs=Math.round(Math.max(4,Math.min(40,60000/(2*Math.max(1,valStart-W)))));
+    const yrs=(nd/365.25);
+    const bGR=_nnBValue(S.zevs.map(e=>e.mag),minMag);
+    st.textContent=`Addestro ${NN_ENS} reti su ${(nd-W).toLocaleString('it-IT')} giorni (${yrs>=2?Math.round(yrs)+' anni':'1 anno'})…`;
+    const res=await _nnTrain({c:Float64Array.from(c),n:Float64Array.from(S.nAdj),b:bAvg,P:Pd,E:Float64Array.from(E),R:Float64Array.from(R),DS,
+      H,W,hid,ens:NN_ENS,epochs,valStart,lastFull,nd},
+      (p,k)=>{bar.style.width=(30+70*Math.min(1,p)).toFixed(0)+'%';st.textContent=`Addestro la rete ${k+1} di ${NN_ENS} su ${(nd-W).toLocaleString('it-IT')} giorni… ${Math.round(Math.min(1,p)*100)}%`;});
+    /* verifica onesta sugli ultimi giorni (reti non ancora rifinite), un giorno avanti */
+    let maeNN=0,maePers=0,nv=0;
+    for(let t=valStart;t<=lastFull;t++){const i=t-valStart;
+      const pred=res.val.reduce((a,v)=>a+v[i],0)/res.val.length;
       const pers=S.nAdj.slice(t-7,t).reduce((a,b)=>a+b,0)/7;
-      maeNN+=Math.abs(pred-S.nAdj[t]);maePers+=Math.abs(pers-S.nAdj[t]);
-    });
-    maeNN/=valIdx.length;maePers/=valIdx.length;
-    const traj=res.traj.map(tr=>({outN:tr.oc.map(unC),outM:tr.om.map(unM)}));
-    const agg=(key)=>Array.from({length:H},(_,h)=>{const v=traj.map(tr=>tr[key][h]).sort((a,b)=>a-b);
-      return{mean:v.reduce((a,b)=>a+b,0)/v.length,lo:v[0],hi:v[v.length-1]};});
-    const fN=agg('outN'),fM=agg('outM');
+      maeNN+=Math.abs(pred-S.nAdj[t]);maePers+=Math.abs(pers-S.nAdj[t]);nv++;}
+    maeNN/=nv;maePers/=nv;
+    /* previsione: media delle reti; fascia = disaccordo tra le reti + variabilità di Poisson */
+    const gm=l=>l>Math.LN2?minMag+Math.log10(l/Math.LN2)/bGR:S.floor;   /* magnitudo massima mediana del giorno (Gutenberg-Richter) */
+    const fN=Array.from({length:H},(_,h)=>{const v=res.fut.map(f=>f[h]);const mean=v.reduce((a,b)=>a+b,0)/v.length;
+      const lo=Math.max(0,Math.min(...v)-1.28*Math.sqrt(Math.min(...v))),hi=Math.max(...v)+1.28*Math.sqrt(Math.max(...v));return{mean,lo,hi};});
+    const fM=fN.map(v=>({mean:gm(v.mean),lo:gm(Math.max(v.lo,1e-3)),hi:gm(v.hi)}));
     const fut=fN.reduce((a,b)=>a+b.mean,0);
     const epi=_nnPseudoEpi(S,zone,minMag,fut,H,strong);
     const hist=strong?_nnHistory(zone,strong,H,epi.b,fut,minMag):null;
@@ -8023,7 +8135,9 @@ function _nnRender(R){
   document.getElementById('nnVal').innerHTML=`<b>Verifica sugli ultimi ${NN_VAL} giorni</b> (dati nascosti alla rete durante l'addestramento):
     errore medio <b>${R.maeNN.toFixed(1)}</b> eventi/giorno, contro <b>${R.maePers.toFixed(1)}</b> del metodo banale "media degli ultimi 7 giorni".
     ${better?'La rete ha fatto meglio del riferimento banale.':'La rete <b>non</b> ha battuto il riferimento banale: prendi la tendenza con molta cautela.'}
-    <br>Addestramento su ${R.S.nd.toLocaleString('it-IT')} giorni di dati INGV${R.days==='all'?' (catalogo completo dal 1985)':''}: il conteggio è misurato rispetto al livello medio dell'anno precedente, così pesano meno le differenze del catalogo nel tempo.`;
+    <br>Addestramento su ${R.S.nd.toLocaleString('it-IT')} giorni di dati INGV${R.days==='all'?' (catalogo completo dal 1985)':''}.
+    La previsione somma due parti: il <b>livello normale</b> della zona (media recente, senza le repliche) e le <b>repliche</b> dei terremoti già avvenuti, che calano nel tempo secondo la legge di Omori; la rete impara quanto pesa ciascuna.
+    Dopo una sequenza la curva scende giorno per giorno; in una zona tranquilla resta piatta vicino al livello normale, perché lì non c'è niente di prevedibile in più.`;
   const hb=document.getElementById('nnHistBox'),h=R.hist;
   if(h){
     const pc=v=>v<0.001?'<0,1%':v<0.01?(v*100).toFixed(1).replace('.',',')+'%':(v*100).toFixed(0)+'%';
