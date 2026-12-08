@@ -1520,6 +1520,47 @@ body.map-fs-on{overflow:hidden;}
 .mon-tag{font-size:10.5px;font-weight:700;color:#5F574F;background:#EFE8DC;border-radius:6px;padding:3px 6px;flex-shrink:0;}
 .mon-video{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#1C1917;}
 .mon-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+/* Storico: ricerca nel raggio e avvertibilità */
+.st-where-h{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#5F574F;}
+.st-where{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#EFE8DC;border-radius:12px;padding:4px;}
+.st-where button{min-height:40px;border:none;border-radius:9px;background:transparent;font:600 13px var(--font);color:#5F574F;cursor:pointer;}
+.st-where button[aria-selected="true"]{background:#FFFFFF;color:#C2410C;box-shadow:0 1px 3px rgba(28,25,23,.12);}
+.st-center{display:flex;gap:8px;}
+.st-center input{flex:1;min-width:0;}
+.st-loc{width:46px;height:46px;flex-shrink:0;border:1px solid #D3C9B8;border-radius:12px;background:#FFFFFF;color:#C2410C;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.st-sug{margin-top:6px;border:1px solid #E3DBCC;border-radius:12px;overflow:hidden;background:#FFFFFF;}
+.st-sug button{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border:none;border-top:1px solid #EFE8DC;background:#FFFFFF;font:500 14px var(--font);color:#1C1917;cursor:pointer;text-align:left;}
+.st-sug button:first-child{border-top:none;}.st-sug button:hover{background:#FFF8F3;}
+.st-sug button span{color:#5F574F;font-size:12.5px;}
+.st-sug-empty{padding:12px;font-size:13.5px;color:#5F574F;}
+.st-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
+.st-chips button{min-height:40px;border:1px solid #D3C9B8;border-radius:10px;background:#FFFFFF;font:600 13px var(--font);color:#1C1917;cursor:pointer;padding:0;}
+.st-chips button.on{background:#C2410C;border-color:#C2410C;color:#FFFFFF;}
+.stf-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.stf-stats div{background:#F5F1EA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}
+.stf-stats b{font-size:20px;font-weight:700;color:#1C1917;}.stf-stats span{font-size:12px;color:#5F574F;}
+.stf-chart-wrap{position:relative;}
+.stf-chart-wrap canvas{display:block;width:100%;cursor:pointer;}
+.stf-sel{background:#FFFFFF;border:1px solid #E3DBCC;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;}
+.stf-sel-h{display:flex;gap:12px;align-items:center;}
+.stf-sel-h .eq-mag{min-width:52px;height:44px;border-radius:12px;color:#FFFFFF;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.stf-sel-h div{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.stf-sel-h b{font-size:15px;}.stf-sel-h span{font-size:12.5px;color:#5F574F;}
+.stf-here{display:flex;gap:12px;align-items:center;background:#F5F1EA;border-radius:12px;padding:10px 12px;}
+.stf-here p{margin:0;font-size:13.5px;line-height:1.45;color:#3F3833;}
+.stf-big{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;flex-shrink:0;}
+.stf-top-h{font-size:13px;font-weight:700;color:#1C1917;padding:2px 0 4px;}
+.stf-com{display:flex;align-items:center;gap:10px;min-height:40px;border-top:1px solid #EFE8DC;font-size:14px;}
+.stf-com span:nth-child(2){flex:1;min-width:0;}.stf-com small{color:#5F574F;font-size:12.5px;}
+.stf-i{min-width:34px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;padding:0 4px;}
+.stf-row{width:100%;display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 4px;border:none;border-top:1px solid #EFE8DC;background:none;text-align:left;cursor:pointer;font:inherit;color:#1C1917;}
+.stf-row.on{background:#FFF8F3;}
+.stf-row .n{flex:1;min-width:0;display:flex;flex-direction:column;}
+.stf-row .n b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.stf-row .n span{font-size:12px;color:#5F574F;}
+.stf-leg{background:rgba(255,255,255,.95);border-radius:10px;padding:6px 8px;display:flex;gap:3px;align-items:center;font:700 11px var(--font);box-shadow:0 1px 4px rgba(0,0,0,.15);}
+.stf-leg b{margin-right:4px;font-weight:700;color:#1C1917;}
+.stf-leg span{padding:2px 6px;border-radius:6px;}
 /* rivedere un momento della diretta GlobalQuake */
 .gq-ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;}
 .gq-at{font-size:13.5px;font-weight:600;color:#1C1917;}
@@ -2107,12 +2148,21 @@ body.sv-on{overflow:hidden;}
         <section class="panel">
           <div class="panel-header"><h2>Ricerca</h2></div>
           <div class="controls">
+            <div class="st-where-h">Dove cercare</div>
+            <div class="st-where" role="tablist" aria-label="Dove cercare">
+              <button type="button" role="tab" data-w="geo" aria-selected="true" onclick="stSetWhere('geo')">Italia</button>
+              <button type="button" role="tab" data-w="prov" aria-selected="false" onclick="stSetWhere('prov')">Provincia</button>
+              <button type="button" role="tab" data-w="rad" aria-selected="false" onclick="stSetWhere('rad')">Intorno a…</button>
+            </div>
+            <div id="stWGeo">
             <div class="field"><label>Area geografica</label>
               <select id="stGeo">
                 <option value="italy" selected>🇮🇹 Italia e confinanti</option>
                 <option value="world">🌍 Tutto il mondo</option>
               </select></div>
-            <div class="field"><label>Provincia (opzionale)</label>
+            </div>
+            <div id="stWProv" hidden>
+            <div class="field"><label>Provincia</label>
               <select id="stProvFilter">
                 <option value="">Tutta Italia</option>
                 <option value="AG">AG — Agrigento</option><option value="AL">AL — Alessandria</option>
@@ -2170,6 +2220,20 @@ body.sv-on{overflow:hidden;}
                 <option value="VR">VR — Verona</option><option value="VT">VT — Viterbo</option>
                 <option value="VV">VV — Vibo Valentia</option>
               </select></div>
+            </div>
+            <div id="stWRad" hidden>
+              <div class="field"><label for="stCenterIn">Località al centro</label>
+                <div class="st-center">
+                  <input id="stCenterIn" type="text" autocomplete="off" placeholder="Scrivi un comune, es. Montesarchio" oninput="stCenterSuggest()" onfocus="stCenterSuggest()"/>
+                  <button type="button" class="st-loc" onclick="stCenterHere()" aria-label="Usa la mia posizione" title="Usa la mia posizione"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+                </div>
+                <div id="stCenterSug" class="st-sug" hidden></div></div>
+              <div class="field"><label>Raggio</label>
+                <div class="st-chips" id="stRadChips">
+                  <button type="button" data-r="10" onclick="stSetRadius(10)">10 km</button><button type="button" data-r="20" onclick="stSetRadius(20)">20 km</button><button type="button" data-r="30" class="on" onclick="stSetRadius(30)">30 km</button><button type="button" data-r="50" onclick="stSetRadius(50)">50 km</button><button type="button" data-r="100" onclick="stSetRadius(100)">100 km</button>
+                </div></div>
+            </div>
+
             <div class="field"><label>Data inizio (UTC)</label>
               <input id="stFrom" type="date"/></div>
             <div class="field"><label>Data fine (UTC)</label>
@@ -2192,7 +2256,7 @@ body.sv-on{overflow:hidden;}
                   <option value="1000" selected>1000</option>
                   <option value="2000">2000</option></select></div>
             </div>
-            <button class="btn btn-purple" id="stFetchBtn" onclick="fetchStorico()">🔍 Cerca nel catalogo</button>
+            <button class="btn btn-purple" id="stFetchBtn" onclick="fetchStorico()">Cerca nel catalogo</button>
             <div id="stStatus" class="status">Imposta le date e cerca.</div>
             <div class="hint">Il catalogo INGV copre dal 1985. Per eventi molto antichi usa il catalogo CPTI.</div>
           </div>
@@ -2201,6 +2265,16 @@ body.sv-on{overflow:hidden;}
           <section class="panel panel-map">
             <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>Mappa epicentri storici</h2><p>Dimensione ∝ magnitudo · Colore ∝ profondità</p></div><button class="gps-btn" id="gpsStBtn" onclick="locateUser()">📍 Mostra posizione</button></div>
             <div id="stMap" class="mapbox"></div>
+          </section>
+          <section class="panel" id="stFeltPanel" hidden>
+            <div class="panel-header"><h2 id="stFeltTitle">Avvertibilità</h2><p id="stFeltSub"></p></div>
+            <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+              <div id="stFeltSel"></div>
+              <div class="stf-stats" id="stFeltStats"></div>
+              <div class="stf-chart-wrap"><canvas id="stFeltChart" aria-label="Intensità stimata al centro per ogni terremoto nel tempo"></canvas><div id="stFeltTip" class="stf-tip" hidden></div></div>
+              <p class="felt-note" style="margin:0">Ogni punto è un terremoto: più è in alto, più si è sentito al centro del cerchio. Tocca un punto per vederne la mappa di avvertibilità. Stima dalla magnitudo, dalla profondità e dalla distanza (Allen et al., 2012).</p>
+              <div id="stFeltTop"></div>
+            </div>
           </section>
           <div id="stSumRow" class="summary-row" style="display:none">
             <div class="sc"><div class="k">Tot. eventi</div><div class="v" id="stTot">—</div></div>
@@ -3179,7 +3253,7 @@ function goSection(sec){
     document.getElementById('sectionStorico').classList.add('active');
     document.getElementById('tabStor').classList.add('a-stor');
     document.getElementById('btStor').classList.add('active');
-    if(!stMapInited){initStMap();stMapInited=true;initStDates();}
+    if(!stMapInited){initStMap();stMapInited=true;initStDates();stRestoreWhere();}
   } else if(sec==='focali'){
     document.getElementById('sectionFocali').classList.add('active');
     document.getElementById('tabFm').classList.add('a-fm');
@@ -4808,9 +4882,14 @@ async function fetchStorico(){
     const maxD=Number(document.getElementById('stMaxDepth').value);
     const limit=document.getElementById('stLimit').value;
     const geo=document.getElementById('stGeo').value;
-    const provF=document.getElementById('stProvFilter').value.trim().toUpperCase();
+    const provF=_stWhere==='prov'?document.getElementById('stProvFilter').value.trim().toUpperCase():'';
     let url;
-    if(provF&&PROV_CENTER[provF]){
+    if(_stWhere==='rad'){
+      if(!_stCenter)throw new Error('scegli la località al centro del cerchio.');
+      url=`${EQ_BASE}?format=text&starttime=${from}T00:00:00&endtime=${to}T23:59:59&orderby=time&limit=${limit}`;
+      url+=`&minmagnitude=${minMag}`;if(maxMag<10)url+=`&maximummagnitude=${maxMag}`;
+      url+=`&latitude=${_stCenter.lat.toFixed(4)}&longitude=${_stCenter.lon.toFixed(4)}&maxradiuskm=${_stRadius}`;
+    }else if(provF&&PROV_CENTER[provF]){
       /* Query circolare centrata sulla provincia: molto più precisa e non
          soffre del problema del limite eventi su scala nazionale */
       const[clat,clon,rkm]=PROV_CENTER[provF];
@@ -4823,7 +4902,7 @@ async function fetchStorico(){
       url=buildUrl({start:from+'T00:00:00',end:to+'T23:59:59',minMag,maxMag,geo,limit,maxDepth:maxD});
     }
     const resp=await fetch(url);
-    if(resp.status===204){storicoData=[];renderList([],'stList',null);renderRegionTable([],'stRegTbl');st.textContent='Nessun evento trovato.';st.className='status warn';btn.disabled=false;return;}
+    if(resp.status===204){storicoData=[];renderList([],'stList',null);renderRegionTable([],'stRegTbl');stFeltRender();st.textContent='Nessun evento trovato.';st.className='status warn';btn.disabled=false;return;}
     if(!resp.ok)throw new Error('HTTP '+resp.status);
     const text=await resp.text();
     let raw=parseEqText(text,maxD);
@@ -4834,11 +4913,187 @@ async function fetchStorico(){
     renderRegionTable(storicoData,'stRegTbl');
     updateProvSelect(storicoData,'stTlProv');
     drawTimeline(storicoData,'stTlCanvas','st');
-    const provLabel=provF?` in provincia di ${provF}`:'';
+    const provLabel=provF?` in provincia di ${provF}`:_stWhere==='rad'?` entro ${_stRadius} km da ${_stCenter.name}`:'';
     st.textContent=`Trovati ${storicoData.length} eventi${provLabel}.`;st.className='status ok';
+    _stFeltFrom=Date.parse(from+'T00:00:00Z');_stFeltTo=Date.parse(to+'T23:59:59Z');
+    stFeltRender();
   }catch(err){st.textContent='Errore: '+err.message;st.className='status err';}
   finally{btn.disabled=false;}
 }
+
+/* ── Ricerca nel raggio e avvertibilità ──
+   Si sceglie una località e un raggio; per ogni terremoto trovato si stima
+   l'intensità percepita al centro (Allen et al., 2012) e, per l'evento scelto,
+   una mappa dell'intensità dentro il cerchio. */
+let _stWhere='geo',_stCenter=null,_stRadius=30,_stCircle=null,_stHeat=null,_stHeatLeg=null,_stSel=null,_stFeltFrom=0,_stFeltTo=0,_stFeltPts=[];
+function stSetWhere(w){
+  _stWhere=w;
+  document.querySelectorAll('.st-where button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.w===w)));
+  document.getElementById('stWGeo').hidden=w!=='geo';
+  document.getElementById('stWProv').hidden=w!=='prov';
+  document.getElementById('stWRad').hidden=w!=='rad';
+  if(w==='rad'){stDrawCircle(true);if(!_stCenter)setTimeout(()=>document.getElementById('stCenterIn').focus(),50);}
+  else stClearRad();
+  try{localStorage.setItem('itq_st_where',w);}catch(e){}
+}
+function _stNorm(t){return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’`]/g,' ').replace(/\s+/g,' ').trim();}
+async function stCenterSuggest(){
+  const inp=document.getElementById('stCenterIn'),box=document.getElementById('stCenterSug');
+  const q=_stNorm(inp.value);
+  if(q.length<2){box.hidden=true;return;}
+  const com=await loadComuniData();
+  const starts=[],inc=[];
+  for(const c of com){const n=_stNorm(c[0]);if(n.startsWith(q))starts.push(c);else if(inc.length<20&&n.includes(q))inc.push(c);}
+  const byName=(a,b)=>(_stNorm(a[0])===q?-1:0)-(_stNorm(b[0])===q?-1:0)||a[0].localeCompare(b[0],'it');
+  const list=starts.sort(byName).concat(inc.sort(byName)).slice(0,8);
+  if(!list.length){box.innerHTML='<div class="st-sug-empty">Nessun comune trovato</div>';box.hidden=false;return;}
+  window._stSugList=list;
+  box.innerHTML=list.map((c,i)=>`<button type="button" onclick="stCenterPick(${i})"><b>${_esc(c[0])}</b><span>${_esc(c[1])}</span></button>`).join('');
+  box.hidden=false;
+}
+function stCenterPick(i){
+  const c=(window._stSugList||[])[i];if(!c)return;
+  _stCenter={name:c[0]+' ('+c[1]+')',short:c[0],lat:c[2],lon:c[3]};
+  document.getElementById('stCenterIn').value=_stCenter.name;
+  document.getElementById('stCenterSug').hidden=true;
+  try{localStorage.setItem('itq_st_center',JSON.stringify(_stCenter));}catch(e){}
+  stDrawCircle(true);stUpdateBtn();
+}
+function stCenterHere(){
+  const go=()=>{_stCenter={name:'la tua posizione',short:'la tua posizione',lat:userLat,lon:userLon};
+    document.getElementById('stCenterIn').value='La mia posizione';document.getElementById('stCenterSug').hidden=true;stDrawCircle(true);stUpdateBtn();};
+  if(userLat!=null)go();else{locateUser();setTimeout(()=>{if(userLat!=null)go();},2500);}
+}
+function stSetRadius(r){
+  _stRadius=r;
+  document.querySelectorAll('#stRadChips button').forEach(b=>b.classList.toggle('on',+b.dataset.r===r));
+  try{localStorage.setItem('itq_st_radius',r);}catch(e){}
+  stDrawCircle(true);stUpdateBtn();
+}
+function stUpdateBtn(){
+  const b=document.getElementById('stFetchBtn');if(!b)return;
+  b.textContent=_stWhere==='rad'&&_stCenter?`Cerca nel raggio di ${_stRadius} km`:'Cerca nel catalogo';
+}
+function stDrawCircle(fit){
+  if(!stMap||_stWhere!=='rad'||!_stCenter)return;
+  if(_stCircle)stMap.removeLayer(_stCircle);
+  _stCircle=L.layerGroup([
+    L.circle([_stCenter.lat,_stCenter.lon],{radius:_stRadius*1000,color:'#C2410C',weight:2,dashArray:'6 5',fill:true,fillColor:'#C2410C',fillOpacity:.05,interactive:false}),
+    L.circleMarker([_stCenter.lat,_stCenter.lon],{radius:6,color:'#1C1917',weight:2.5,fillColor:'#FFFFFF',fillOpacity:1}).bindTooltip(_esc(_stCenter.name))
+  ]).addTo(stMap);
+  if(fit)stMap.fitBounds(_stCircle.getLayers()[0].getBounds(),{padding:[16,16]});
+}
+function stClearRad(){
+  if(stMap){if(_stCircle)stMap.removeLayer(_stCircle);if(_stHeat)stMap.removeLayer(_stHeat);if(_stHeatLeg)stMap.removeControl(_stHeatLeg);}
+  _stCircle=_stHeat=_stHeatLeg=null;
+  const p=document.getElementById('stFeltPanel');if(p)p.hidden=true;
+  stUpdateBtn();
+}
+/* intensità al centro per ogni evento trovato */
+function stFeltRender(){
+  const panel=document.getElementById('stFeltPanel');
+  if(_stWhere!=='rad'||!_stCenter){panel.hidden=true;return;}
+  stDrawCircle(true);
+  panel.hidden=false;
+  /* nel cerchio gli epicentri diventano piccoli, così si vede la mappa dell'intensità */
+  stMarkers.forEach(m=>{if(m.setRadius){m.setRadius(Math.max(3,Math.min(6,m.getRadius()*.45)));m.setStyle({fillOpacity:.55,weight:1});}});
+  const c=_stCenter;
+  _stFeltPts=storicoData.map((ev,i)=>{const d=haverDist(c.lat,c.lon,ev.lat,ev.lon);return{i,ev,d,I:feltIntensity(ev.mag,ev.depth,d),t:_utcMs(ev.time)};});
+  document.getElementById('stFeltTitle').textContent='Avvertibilità a '+c.short;
+  document.getElementById('stFeltSub').textContent=`${storicoData.length} terremoti entro ${_stRadius} km · intensità stimata a ${c.short}`;
+  if(!_stFeltPts.length){document.getElementById('stFeltSel').innerHTML='';document.getElementById('stFeltStats').innerHTML='';document.getElementById('stFeltTop').innerHTML='';stFeltChart();stHeatClear();return;}
+  const felt=_stFeltPts.filter(p=>p.I>=2.5),best=_stFeltPts.reduce((a,b)=>b.I>a.I?b:a);
+  const dd=t=>new Date(t).toLocaleDateString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric'});
+  document.getElementById('stFeltStats').innerHTML=`<div><b>${felt.length}</b><span>probabilmente sentiti (III o più)</span></div>
+    <div><b>${intRoman(best.I)}</b><span>la più forte, ${dd(best.t)}</span></div>`;
+  const top=_stFeltPts.slice().sort((a,b)=>b.I-a.I).slice(0,6);
+  document.getElementById('stFeltTop').innerHTML=`<div class="stf-top-h">I più sentiti a ${_esc(c.short)}</div>`+top.map(p=>`<button type="button" class="stf-row${_stSel===p.i?' on':''}" onclick="stFeltSelect(${p.i})">
+    <span class="mon-mag" style="background:${magCol(p.ev.mag)}">${p.ev.mag.toFixed(1)}</span>
+    <span class="n"><b>${_esc(p.ev.place)}</b><span>${dd(p.t)} · a ${_esc(c.short)}: ${intRoman(p.I)} · ${p.d<10?p.d.toFixed(1).replace('.',','):Math.round(p.d)} km</span></span>
+    <span class="stf-i" style="background:${intColor(p.I)};color:${intInk(p.I)}">${intRoman(p.I)}</span></button>`).join('');
+  stFeltChart();
+  stFeltSelect(_stSel!=null&&_stFeltPts.some(p=>p.i===_stSel)?_stSel:best.i,true);
+}
+function stFeltChart(){
+  const cv=document.getElementById('stFeltChart');if(!cv)return;
+  const w=cv.parentElement.clientWidth||320,h=190,dpr=window.devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const pad={l:30,r:10,t:10,b:24},t0=_stFeltFrom,t1=Math.max(_stFeltTo,t0+864e5);
+  const yMax=Math.max(5,Math.ceil(Math.max(0,..._stFeltPts.map(p=>p.I))+.3));
+  const X=t=>pad.l+(t-t0)/(t1-t0)*(w-pad.l-pad.r),Y=v=>h-pad.b-(Math.max(1,v)-1)/(yMax-1)*(h-pad.t-pad.b);
+  ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='right';
+  for(let v=1;v<=yMax;v++){const y=Y(v);ctx.strokeStyle=v===3?'#8A8075':'#EFE8DC';ctx.setLineDash(v===3?[4,3]:[]);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#5F574F';ctx.fillText(_ROMAN[v],pad.l-6,y+4);}
+  ctx.textAlign='left';ctx.fillStyle='#5F574F';ctx.font='600 10.5px Inter,system-ui,sans-serif';ctx.fillText('avvertibile',w-pad.r-60,Y(3)-4);
+  ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='center';
+  const span=t1-t0,yr=span>3*365*864e5;
+  for(let k=0;k<=4;k++){const t=t0+span*k/4;ctx.fillText(new Date(t).toLocaleDateString('it-IT',yr?{year:'numeric'}:{day:'2-digit',month:'2-digit',year:'2-digit'}),Math.min(w-pad.r-18,Math.max(pad.l+18,X(t))),h-6);}
+  const pts=_stFeltPts.slice().sort((a,b)=>a.I-b.I);
+  for(const p of pts){const x=X(p.t),y=Y(p.I),r=Math.max(2.5,Math.min(8,1.4*p.ev.mag));
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=intColor(p.I);ctx.fill();ctx.lineWidth=p.i===_stSel?2.5:1.2;ctx.strokeStyle=p.i===_stSel?'#1C1917':'rgba(28,25,23,.6)';ctx.stroke();p.x=x;p.y=y;p.r=r;}
+  cv.onclick=e=>{const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=1e9;
+    for(const p of _stFeltPts){if(p.x==null)continue;const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best=p;}}
+    if(best&&bd<24)stFeltSelect(best.i);};
+}
+function stFeltSelect(i,quiet){
+  const p=_stFeltPts.find(q=>q.i===i);if(!p)return;
+  _stSel=i;const ev=p.ev,c=_stCenter;
+  const dt=new Date(p.t).toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('stFeltSel').innerHTML=`<div class="stf-sel">
+    <div class="stf-sel-h"><span class="eq-mag" style="background:${magCol(ev.mag)}">${ev.mag.toFixed(1)}</span>
+      <div><b>${_esc(ev.place)}</b><span>${dt} · ${ev.depth.toFixed(0)} km di profondità</span></div></div>
+    <div class="stf-here"><span class="stf-big" style="background:${intColor(p.I)};color:${intInk(p.I)}">${intRoman(p.I)}</span>
+      <p>A ${_esc(c.short)} <b>${feltTitle(p.I).toLowerCase()}</b> (a ${p.d<10?p.d.toFixed(1).replace('.',','):Math.round(p.d)} km dall'epicentro). ${feltText(p.I)}</p></div>
+    <div id="stFeltCom"></div>
+    <button type="button" class="hs-link" onclick="openEqDetail('stList',${i})">Apri la scheda del terremoto ›</button></div>`;
+  document.querySelectorAll('#stFeltTop .stf-row').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')===`stFeltSelect(${i})`));
+  stFeltChart();stHeatDraw(ev);stFeltComuni(ev);
+  if(!quiet){const pm=document.getElementById('stMap');if(pm)pm.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+/* intensità nei comuni del cerchio */
+async function stFeltComuni(ev){
+  const box=document.getElementById('stFeltCom');if(!box)return;
+  const com=await loadComuniData();if(_stSel==null||!document.getElementById('stFeltCom'))return;
+  const c=_stCenter,rows=[];
+  for(const k of com){if(Math.abs(k[2]-c.lat)>_stRadius/100+.1||Math.abs(k[3]-c.lon)>_stRadius/70+.1)continue;
+    if(haverDist(c.lat,c.lon,k[2],k[3])>_stRadius)continue;
+    const d=haverDist(ev.lat,ev.lon,k[2],k[3]);rows.push({n:k[0]+' ('+k[1]+')',d,I:feltIntensity(ev.mag,ev.depth,d)});}
+  rows.sort((a,b)=>b.I-a.I);
+  const show=box.dataset.all==='1'?rows:rows.slice(0,6);
+  box.innerHTML=`<div class="stf-top-h">Nelle località del cerchio</div>`+show.map(r=>`<div class="stf-com"><span class="stf-i" style="background:${intColor(r.I)};color:${intInk(r.I)}">${intRoman(r.I)}</span><span>${_esc(r.n)}</span><small>${r.d<10?r.d.toFixed(1).replace('.',','):Math.round(r.d)} km</small></div>`).join('')+
+    (rows.length>6?`<button type="button" class="hs-link" onclick="const b=document.getElementById('stFeltCom');b.dataset.all=b.dataset.all==='1'?'':'1';stFeltComuni(storicoData[_stSel])">${box.dataset.all==='1'?'Mostra meno':'Tutte le '+rows.length+' località ›'}</button>`:'');
+}
+/* mappa di avvertibilità dentro il cerchio */
+function stHeatClear(){if(stMap&&_stHeat){stMap.removeLayer(_stHeat);_stHeat=null;}}
+function stHeatDraw(ev){
+  if(!stMap||!_stCenter)return;stHeatClear();
+  const c=_stCenter,R=_stRadius,n=46,step=2*R/n,kLat=1/111.2,kLon=1/(111.2*Math.cos(c.lat*Math.PI/180));
+  const rend=L.canvas({padding:.2});const cells=[];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const dx=-R+(i+.5)*step,dy=-R+(j+.5)*step;if(Math.hypot(dx,dy)>R)continue;
+    const la=c.lat+dy*kLat,lo=c.lon+dx*kLon,I=feltIntensity(ev.mag,ev.depth,haverDist(ev.lat,ev.lon,la,lo));
+    if(I<1.5)continue;
+    cells.push(L.rectangle([[la-step/2*kLat,lo-step/2*kLon],[la+step/2*kLat,lo+step/2*kLon]],{renderer:rend,stroke:false,fillColor:intColor(I),fillOpacity:.62,interactive:false}));
+  }
+  cells.push(L.circleMarker([ev.lat,ev.lon],{radius:8,color:'#FFFFFF',weight:2.5,fillColor:'#B42318',fillOpacity:1}).bindTooltip(`M${ev.mag.toFixed(1)} · ${_esc(ev.place)}`));
+  _stHeat=L.layerGroup(cells).addTo(stMap);
+  if(_stCircle)_stCircle.eachLayer(l=>l.bringToFront&&l.bringToFront());
+  if(!_stHeatLeg){_stHeatLeg=L.control({position:'bottomleft'});
+    _stHeatLeg.onAdd=()=>{const d=L.DomUtil.create('div','stf-leg');d.innerHTML='<b>Intensità</b>'+[2,3,4,5,6,7].map(v=>`<span style="background:${intColor(v)};color:${intInk(v)}">${_ROMAN[v]}</span>`).join('');return d;};
+    _stHeatLeg.addTo(stMap);}
+}
+/* ripristina le ultime scelte */
+function stRestoreWhere(){
+  try{
+    const r=+localStorage.getItem('itq_st_radius');if([10,20,30,50,100].includes(r))_stRadius=r;
+    document.querySelectorAll('#stRadChips button').forEach(b=>b.classList.toggle('on',+b.dataset.r===_stRadius));
+    const c=JSON.parse(localStorage.getItem('itq_st_center')||'null');if(c&&isFinite(c.lat)){_stCenter=c;document.getElementById('stCenterIn').value=c.name;}
+    const w=localStorage.getItem('itq_st_where');if(w==='prov'||w==='rad')stSetWhere(w);
+  }catch(e){}
+  stUpdateBtn();
+}
+document.addEventListener('click',e=>{const b=document.getElementById('stCenterSug');if(b&&!b.hidden&&!e.target.closest('#stWRad .field'))b.hidden=true;});
 
 /* ================================================================
    SCIAMI SISMICI — clustering spazio-temporale lato client
