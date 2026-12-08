@@ -1559,30 +1559,52 @@ body.map-fs-on{overflow:hidden;}
 .stf-row .n{flex:1;min-width:0;display:flex;flex-direction:column;}
 .stf-row .n b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .stf-row .n span{font-size:12px;color:#5F574F;}
-.lab-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
-.lab-tiles>div{background:#F5F1EA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}
-.lab-tiles b{font-size:20px;font-weight:700;color:#1C1917;}.lab-tiles span{font-size:12px;color:#5F574F;line-height:1.35;}
-.lab-warn{grid-column:1/-1;background:#FBEADB;color:#7C2D12;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;}
+.lab-form{gap:14px;}
+.lab-lbl{font-size:12px!important;font-weight:700!important;letter-spacing:.6px;text-transform:uppercase;color:#5F574F!important;}
+.lab-sep{height:1px;background:#EFE8DC;}
+.lab-ph{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.lab-ph p{margin:0;}
+.lab-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px;}
+.lab-brief{padding:0 16px 14px;display:flex;flex-direction:column;}
+.lab-row{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid #EFE8DC;}
+.lab-ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.lab-ic.clay{background:#FBE9DF;color:#C2410C;}.lab-ic.navy{background:#EEF0F6;color:#3F4A73;}.lab-ic.green{background:#EAF3EC;color:#2F6B3E;}.lab-ic.grey{background:#F1EEE8;color:#5F574F;}
+.lab-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.lab-rh{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.lab-rh b{font-size:14px;font-weight:600;}
+.lab-rt>span{font-size:13px;color:#5F574F;line-height:1.45;}
+.lab-p{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#F1EEE8;color:#5F574F;}
+.lab-p.up{background:#FDE7D4;color:#9A3412;}.lab-p.ok{background:#E4F1E7;color:#2F6B3E;}.lab-p.down{background:#E6E9F3;color:#3F4A73;}.lab-p.amb{background:#FCEFC7;color:#7A5300;}.lab-p.on{background:#C2410C;color:#FFFFFF;}
+.lab-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;}
+.lab-tiles>div{background:#FFFFFF;border:1px solid #E3DBCC;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;}
+.lab-tiles b{font-size:22px;font-weight:700;color:#1C1917;}.lab-tiles b.clay{color:#C2410C;}.lab-tiles span{font-size:12.5px;color:#5F574F;line-height:1.35;}
+.lab-warn{background:#FBEADB;color:#7C2D12;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;margin-top:8px;}
 .lab-cv{display:block;width:100%;}
-.lab-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#3F3833;}
+.lab-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#5F574F;}
 .lab-leg span{display:inline-flex;align-items:center;gap:6px;}
 .lab-leg i{width:16px;height:3px;border-radius:2px;display:inline-block;}
-.lab-leg i.dash{background:repeating-linear-gradient(90deg,#8A8075 0 4px,transparent 4px 7px);}
-.lab-leg i.tri{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #B42318;border-radius:0;}
-.lab-cp{margin:0;padding-left:20px;font-size:13.5px;line-height:1.55;color:#3F3833;}
-.lab-cp li::marker{color:#7C3AED;font-weight:700;}
+.lab-leg i.dash{background:repeating-linear-gradient(90deg,#A8A29E 0 4px,transparent 4px 7px);}
+.lab-leg i.dot{width:8px;height:8px;border-radius:50%;background:#3F4A73;}
+.lab-leg i.tri{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #9A3412;border-radius:0;}
+.lab-cph{font-size:14px;font-weight:600;padding-top:4px;margin-bottom:8px;}
+.lab-cpl{border:1px solid #EFE8DC;border-radius:12px;overflow:hidden;}
+.lab-cpl>div{display:flex;align-items:center;gap:10px;padding:10px 12px;}
+.lab-cpl>div+div{border-top:1px solid #EFE8DC;}
+.lab-cpl .n{width:20px;height:20px;border-radius:50%;background:#3F4A73;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.lab-cpl b{font-size:13.5px;font-weight:600;flex:1;min-width:0;}
+.lab-cpl span{font-size:13px;text-align:right;}
+.lab-cpl .up{color:#9A3412;}.lab-cpl .dn{color:#3F4A73;}
+.lab-note{background:#F7F3EC;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#3F3833;}
 .lab-ver{display:flex;flex-direction:column;gap:10px;}
 .lab-sig{border:1px solid #E3DBCC;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;}
-.lab-sig.on{border-color:#7C3AED;background:#FAF7FF;}
+.lab-sig.on{border-color:#F3C9AE;background:#FFF8F3;}
 .lab-sig-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.lab-sig-h b{font-size:15px;}
-.lab-pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:#EFE8DC;color:#5F574F;}
-.lab-sig.on .lab-pill{background:#7C3AED;color:#FFFFFF;}
-.lab-sig p{margin:0;font-size:13px;color:#3F3833;line-height:1.45;}
-.lab-sig-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
-.lab-sig-g div{background:#F5F1EA;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;}
-.lab-sig-g b{font-size:17px;}.lab-sig-g span{font-size:11.5px;color:#5F574F;}
-.lab-sig .lab-verdict{font-weight:600;color:#1C1917;}
+.lab-sig-h b{font-size:15px;display:flex;align-items:center;gap:8px;}
+.lab-sig-h b i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+.lab-sig>p{margin:0;font-size:13px;color:#5F574F;line-height:1.45;}
+.lab-sig ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:#1C1917;}
+.lab-sig-v{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #EFE8DC;font-size:12.5px;color:#5F574F;}
+.lab-sig.on .lab-sig-v{border-color:#F3DCCB;}
 .stf-leg{background:rgba(255,255,255,.95);border-radius:10px;padding:6px 8px;display:flex;gap:3px;align-items:center;font:700 11px var(--font);box-shadow:0 1px 4px rgba(0,0,0,.15);}
 .stf-leg b{margin-right:4px;font-weight:700;color:#1C1917;}
 .stf-leg span{padding:2px 6px;border-radius:6px;}
@@ -2615,54 +2637,58 @@ body.sv-on{overflow:hidden;}
     <div class="container">
       <div class="header">
         <div class="title-wrap"><h1>Laboratorio sequenze</h1>
-          <p>Come evolve la sismicità intorno a una località: il ritmo degli eventi e i suoi punti di svolta, il b-value, dove e quanto forti avvengono le scosse. Tre segnali classici vengono poi verificati sulla storia della zona: quante volte hanno anticipato un terremoto più forte, e quante volte no.</p></div>
-        <span class="badge" style="background:rgba(124,58,237,.12);color:#6D28D9;border:1px solid rgba(124,58,237,.35);">Curiosità scientifica</span>
+          <p>Guarda come cambia nel tempo l'attività sismica intorno a un luogo, e metti alla prova i segnali che a volte precedono una scossa più forte.</p></div>
+        <span class="badge" style="background:#FBE9DF;color:#9A3412;border:1px solid #F3C9AE;">Curiosità scientifica</span>
       </div>
       <section class="panel" style="margin-top:12px;">
-        <div class="panel-header"><h2>Zona e periodo</h2></div>
-        <div class="controls">
-          <div class="field"><label for="labCenterIn">Località al centro</label>
+        <div class="controls lab-form">
+          <div class="field"><label for="labCenterIn" class="lab-lbl">Dove</label>
             <div class="st-center">
               <input id="labCenterIn" type="text" autocomplete="off" placeholder="Scrivi un comune, es. Montesarchio" oninput="labCenterSuggest()" onfocus="labCenterSuggest()"/>
               <button type="button" class="st-loc" onclick="labCenterHere()" aria-label="Usa la mia posizione" title="Usa la mia posizione"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
             </div>
-            <div id="labCenterSug" class="st-sug" hidden></div></div>
-          <div class="field"><label>Raggio</label>
-            <div class="st-chips" id="labRadChips">
+            <div id="labCenterSug" class="st-sug" hidden></div>
+            <div class="st-chips" id="labRadChips" role="group" aria-label="Raggio intorno alla località" style="margin-top:8px">
               <button type="button" data-r="10" onclick="labSetRadius(10)">10 km</button><button type="button" data-r="20" onclick="labSetRadius(20)">20 km</button><button type="button" data-r="30" class="on" onclick="labSetRadius(30)">30 km</button><button type="button" data-r="50" onclick="labSetRadius(50)">50 km</button><button type="button" data-r="100" onclick="labSetRadius(100)">100 km</button>
             </div></div>
+          <div class="lab-sep"></div>
+          <div class="field"><span class="lab-lbl">Quanto indietro</span>
+            <input type="hidden" id="labYears" value="10"/>
+            <div class="st-chips" id="labYearChips" role="group" aria-label="Periodo da analizzare">
+              <button type="button" data-y="2" onclick="labSetYears('2')">2 anni</button><button type="button" data-y="5" onclick="labSetYears('5')">5 anni</button><button type="button" data-y="10" class="on" onclick="labSetYears('10')">10 anni</button><button type="button" data-y="20" onclick="labSetYears('20')">20 anni</button><button type="button" data-y="all" onclick="labSetYears('all')" title="Dal 1985">Tutto</button>
+            </div></div>
           <div class="row-2">
-            <div class="field"><label for="labYears">Periodo</label>
-              <select id="labYears"><option value="2">Ultimi 2 anni</option><option value="5">Ultimi 5 anni</option><option value="10" selected>Ultimi 10 anni</option><option value="20">Ultimi 20 anni</option><option value="all">Dal 1985</option></select></div>
-            <div class="field"><label for="labMinMag">Magnitudo da</label>
-              <select id="labMinMag"><option value="1">1,0</option><option value="1.5" selected>1,5</option><option value="2">2,0</option><option value="2.5">2,5</option></select></div>
+            <div class="field"><label for="labMinMag">Conta le scosse da</label>
+              <select id="labMinMag"><option value="1">magnitudo 1,0</option><option value="1.5" selected>magnitudo 1,5</option><option value="2">magnitudo 2,0</option><option value="2.5">magnitudo 2,5</option></select></div>
+            <div class="field"><label for="labTarget">Scossa forte vuol dire</label>
+              <select id="labTarget"><option value="3">magnitudo 3,0 o più</option><option value="3.5" selected>magnitudo 3,5 o più</option><option value="4">magnitudo 4,0 o più</option><option value="4.5">magnitudo 4,5 o più</option></select></div>
           </div>
-          <div class="field"><label for="labTarget">Terremoti da "anticipare" nella verifica</label>
-            <select id="labTarget"><option value="3">Magnitudo 3,0 o più</option><option value="3.5" selected>Magnitudo 3,5 o più</option><option value="4">Magnitudo 4,0 o più</option><option value="4.5">Magnitudo 4,5 o più</option></select></div>
           <button class="btn btn-purple" id="labRunBtn" onclick="runLab()">Analizza la zona</button>
           <div class="nn-prog" id="labProg" style="display:none;"><div id="labProgBar"></div></div>
-          <div id="labStatus" class="status">Scegli la località e premi Analizza.</div>
+          <div id="labStatus" class="status">Scegli un luogo e premi Analizza. Con molti anni ci vuole qualche secondo.</div>
         </div>
       </section>
       <div id="labOut" hidden>
-        <section class="panel"><div class="panel-header"><h2 id="labTitle">Risultato</h2><p id="labSub"></p></div>
-          <div style="padding:0 16px 16px;"><div class="lab-tiles" id="labTiles"></div></div></section>
-        <section class="panel"><div class="panel-header"><h2>Ritmo degli eventi</h2><p>Curva cumulata: sale ripida quando la sismicità accelera, piatta nei periodi calmi</p></div>
-          <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:10px;">
-            <div class="lab-leg"><span><i style="background:#C2410C"></i>numero di eventi</span><span><i style="background:#1C1917"></i>energia liberata</span><span><i class="dash"></i>ritmo costante</span><span><i style="background:#7C3AED"></i>punti di svolta</span><span><i class="tri"></i>M ≥ soglia</span></div>
+        <section class="panel"><div class="panel-header lab-ph"><h2>In breve</h2><p id="labSub"></p></div>
+          <div class="lab-brief" id="labBrief"></div></section>
+        <div class="lab-tiles" id="labTiles"></div>
+        <section class="panel"><div class="panel-header"><h2>Il ritmo delle scosse</h2><p>La linea rossa sale di un gradino a ogni scossa: dove è ripida la zona era molto attiva, dove è piatta era calma. La linea tratteggiata è come sarebbe andata con un ritmo sempre uguale.</p></div>
+          <div class="lab-body">
             <canvas id="labCum" class="lab-cv"></canvas>
+            <div class="lab-leg"><span><i style="background:#C2410C"></i>scosse reali</span><span><i class="dash"></i>ritmo costante</span><span><i class="dot"></i>cambio di ritmo</span><span><i class="tri"></i>scossa forte</span></div>
             <div id="labCP"></div></div></section>
-        <section class="panel"><div class="panel-header"><h2>b-value nel tempo</h2><p>Quante scosse piccole ci sono per ogni grande: valori bassi indicano relativamente più eventi forti</p></div>
-          <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:10px;">
-            <canvas id="labB" class="lab-cv"></canvas><p class="felt-note" id="labBNote" style="margin:0"></p></div></section>
-        <section class="panel"><div class="panel-header"><h2>Magnitudo e distanza nel tempo</h2><p>Ogni punto è un terremoto. Nel secondo grafico la distanza dalla località: le scosse che si allontanano o si avvicinano col tempo indicano una sequenza che migra</p></div>
-          <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:6px;">
+        <section class="panel"><div class="panel-header"><h2>Scosse piccole e scosse grandi</h2><p>Il b-value dice quante scosse piccole ci sono per ogni scossa grande. Di solito vale circa 1: per ogni scossa di magnitudo 4 ce ne sono circa 10 di magnitudo 3. Se scende, le scosse grandi pesano di più.</p></div>
+          <div class="lab-body">
+            <canvas id="labB" class="lab-cv"></canvas><div class="lab-note" id="labBNote"></div></div></section>
+        <section class="panel"><div class="panel-header"><h2>Quanto forti e quanto lontane</h2><p>Ogni pallino è una scossa. Sopra vedi la magnitudo, sotto la distanza dal centro. Pallini allineati in diagonale indicano scosse che si spostano col tempo.</p></div>
+          <div class="lab-body" style="gap:6px">
             <canvas id="labMT" class="lab-cv"></canvas><canvas id="labDT" class="lab-cv"></canvas></div></section>
-        <section class="panel"><div class="panel-header"><h2>Segnali e verifica sul passato</h2><p id="labVerSub"></p></div>
-          <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;">
+        <section class="panel"><div class="panel-header"><h2>Tre segnali messi alla prova</h2><p>Per ogni segnale abbiamo controllato, giorno per giorno sul passato di questa zona, se si era acceso prima delle scosse forti. <span id="labVerSub"></span></p></div>
+          <div class="lab-body" style="gap:12px">
             <canvas id="labSig" class="lab-cv"></canvas>
+            <div class="lab-leg" style="margin-top:-4px"><span><i style="width:2px;height:12px;background:#1C1917"></i>scossa forte</span><span><i style="width:12px;height:10px;background:#EFE8DC"></i>primo anno, serve solo da confronto</span></div>
             <div id="labVerify" class="lab-ver"></div>
-            <p class="felt-note" style="margin:0">Come si legge: un segnale "acceso" fa scattare un'allerta per i 30 giorni successivi. Il guadagno confronta quante scosse forti sono cadute dentro le allerte con quante ci sarebbero cadute per puro caso, accendendo l'allerta altrettanto spesso ma a caso. Con pochi terremoti forti nella zona i numeri sono fragili. Nessuno di questi segnali è una previsione: in sismologia nessuno si è finora dimostrato affidabile da solo.</p>
+            <p class="felt-note" style="margin:0">Quando un segnale si accende, lo consideriamo acceso per 30 giorni. Se si accende spesso, prima o poi una scossa forte ci capita dentro anche per caso: per questo lo confrontiamo con un segnale acceso a caso per lo stesso tempo. Nessuno di questi segnali si è finora dimostrato affidabile da solo.</p>
           </div></section>
       </div>
     </div>
@@ -5209,6 +5235,7 @@ function initLab(){
     if(c&&isFinite(c.lat)){_labCenter=c;document.getElementById('labCenterIn').value=c.name;}
   }catch(e){}
   document.querySelectorAll('#labRadChips button').forEach(b=>b.classList.toggle('on',+b.dataset.r===_labRadius));
+  try{const y=localStorage.getItem('itq_lab_years');if(['2','5','10','20','all'].includes(y))labSetYears(y,true);}catch(e){}
   addEventListener('resize',()=>{if(_labLast&&document.getElementById('sectionLab').classList.contains('active'))labDrawAll(_labLast);});
 }
 async function labCenterSuggest(){
@@ -5221,6 +5248,11 @@ async function labCenterSuggest(){
   window._labSugList=list;
   box.innerHTML=list.length?list.map((c,i)=>`<button type="button" onclick="labCenterPick(${i})"><b>${_esc(c[0])}</b><span>${_esc(c[1])}</span></button>`).join(''):'<div class="st-sug-empty">Nessun comune trovato</div>';
   box.hidden=false;
+}
+function labSetYears(y,quiet){
+  document.getElementById('labYears').value=y;
+  document.querySelectorAll('#labYearChips button').forEach(b=>b.classList.toggle('on',b.dataset.y===y));
+  if(!quiet)try{localStorage.setItem('itq_lab_years',y);}catch(e){}
 }
 function labCenterPick(i){
   const c=(window._labSugList||[])[i];if(!c)return;
@@ -5321,12 +5353,12 @@ function labAnalyze(evs,c,R,from,to,Mt,minMag){
   const bRef=t=>{const n=idxBefore(t);if(n<100)return null;return Math.LOG10E/(sm[n]/n-(Mc-0.05));};
   let bi=0;
   const SIG=[
-    {id:'acc',name:'Accelerazione',desc:'negli ultimi 30 giorni almeno 6 eventi e più di 2,5 volte il ritmo dell\'anno prima',
+    {id:'acc',name:'Accelerazione',short:'più scosse del solito',col:'#C2410C',desc:'Nell\'ultimo mese molte più scosse del solito: almeno 6, e almeno 2,5 volte tante quante di solito.',
      on:d=>{const c30=sum(d-30,d),exp=sum(d-395,d-30)*30/365;return c30>=6&&c30>=2.5*Math.max(exp,0.5);}},
-    {id:'bdrop',name:'Calo del b-value',desc:'il b-value delle ultime scosse è sceso di almeno 0,2 (e oltre il suo errore) rispetto a quello di tutto il periodo precedente',
+    {id:'bdrop',name:'Calo del b-value',short:'le scosse grandi pesano di più',col:'#3F4A73',desc:'Ultimamente le scosse grandi pesano più del solito: il b-value è sceso di almeno 0,2 rispetto a quello di prima.',
      on:d=>{const tEnd=from+d*DAY;while(bi+1<bser.length&&bser[bi+1].t<tEnd)bi++;const w=bser[bi];
        if(!w||w.t>=tEnd||tEnd-w.t>60*DAY||w.t-w.t0>365*DAY)return false;const r=bRef(w.t0);return r!=null&&w.b<r-Math.max(0.2,2*w.sd);}},
-    {id:'quiet',name:'Quiescenza',desc:'negli ultimi 60 giorni meno di un quarto degli eventi attesi dal ritmo dell\'anno prima (almeno 8 attesi)',
+    {id:'quiet',name:'Quiete insolita',short:'meno scosse del solito',col:'#8A7E6C',desc:'Negli ultimi due mesi molte meno scosse del solito: meno di un quarto.',
      on:d=>{const c60=sum(d-60,d),exp=sum(d-425,d-60)*60/365;return exp>=8&&c60<=0.25*exp;}}
   ];
   const start=Math.min(D,425);
@@ -5357,58 +5389,98 @@ async function runLab(){
   const yv=document.getElementById('labYears').value,minMag=+document.getElementById('labMinMag').value,Mt=+document.getElementById('labTarget').value;
   const to=Date.now(),from=yv==='all'?Date.UTC(1985,0,1):to-(+yv)*365.25*864e5;
   _labRunning=true;btn.disabled=true;prog.style.display='';bar.style.width='0%';st.className='status';
-  st.textContent='Scarico i terremoti INGV della zona…';
+  st.textContent='Scarico le scosse della zona dal catalogo INGV…';
   try{
-    const evs=await _labFetch(_labCenter,_labRadius,minMag,from,to,(d,t)=>{bar.style.width=(90*d/t).toFixed(0)+'%';st.textContent=`Scarico i terremoti INGV della zona… (${d} di ${t} anni)`;});
-    if(evs.length<40)throw new Error(`solo ${evs.length} eventi nella zona: prova un raggio più ampio, un periodo più lungo o una magnitudo più bassa`);
-    st.textContent='Analizzo…';
+    const evs=await _labFetch(_labCenter,_labRadius,minMag,from,to,(d,t)=>{bar.style.width=(90*d/t).toFixed(0)+'%';st.textContent=`Scarico le scosse della zona dal catalogo INGV… (${d} anni su ${t})`;});
+    if(evs.length<40)throw new Error(`nella zona ci sono solo ${evs.length} scosse. Prova con un raggio più grande, più anni o una magnitudo più bassa.`);
+    st.textContent='Faccio i conti…';
     const R=labAnalyze(evs,_labCenter,_labRadius,from,to,Mt,minMag);
-    if(R.C.length<30)throw new Error('troppi pochi eventi sopra la soglia di completezza del catalogo');
+    if(R.C.length<30)throw new Error('troppo poche scosse registrate con sicurezza. Prova con un raggio più grande o più anni.');
     _labLast=R;document.getElementById('labOut').hidden=false;
     labRender(R);bar.style.width='100%';
-    st.textContent=`Fatto: ${evs.length.toLocaleString('it-IT')} eventi entro ${_labRadius} km da ${_labCenter.short}.`;st.className='status ok';
-  }catch(e){st.textContent='Errore: '+e.message;st.className='status err';console.error('runLab',e);}
+    st.textContent=`Fatto: ${evs.length.toLocaleString('it-IT')} scosse entro ${_labRadius} km da ${_labCenter.short}.`;st.className='status ok';
+    document.getElementById('labBrief').closest('.panel').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){st.textContent='Non riesco: '+e.message;st.className='status err';console.error('runLab',e);}
   finally{_labRunning=false;btn.disabled=false;setTimeout(()=>{prog.style.display='none';},600);}
 }
 const _labF=v=>String(v).replace('.',',');
 const _labDate=t=>new Date(t).toLocaleDateString('it-IT',{timeZone:'Europe/Rome',day:'numeric',month:'short',year:'numeric'});
+const _LAB_IC={
+  pulse:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+  turn:'<path d="M4 19l5-5 4 3 7-9"/><circle cx="13" cy="17" r="1.5"/>',
+  bars:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  bulb:'<path d="M12 3a6 6 0 0 0-4 10.5V17h8v-3.5A6 6 0 0 0 12 3z"/><path d="M9 21h6"/>',
+  lens:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'};
+function _labRow(ic,tone,title,pill,text){
+  return `<div class="lab-row"><div class="lab-ic ${tone}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_LAB_IC[ic]}</svg></div>
+    <div class="lab-rt"><div class="lab-rh"><b>${title}</b>${pill?`<span class="lab-p ${pill[0]}">${pill[1]}</span>`:''}</div><span>${text}</span></div></div>`;
+}
+/* "il 9%" ma "l'11%", "l'8%", "l'80%" */
+const _labPc=v=>{const n=Math.round(v*100);return(n===0?'lo ':/^(1|8|11|18|8\d)$/.test(String(n))?'l\'':'il ')+'<b>'+n+'%</b>';};
+const _labN=v=>v>=10?Math.round(v).toLocaleString('it-IT'):_labF((Math.round(v*10)/10).toString());
+function _labVerdict(s,nT){
+  if(nT<3)return['','Pochi dati','troppo poche scosse forti per giudicare'];
+  if(!s.episodes)return['','Mai acceso','non si può giudicare'];
+  if(s.hits>=2&&s.gain>=2)return['ok','Utile',`qui ha anticipato le scosse forti più del caso (× ${_labF(s.gain.toFixed(1))})`];
+  if(s.gain>1.2&&s.hits>=1)return['amb','Incerto',`appena meglio del caso (× ${_labF(s.gain.toFixed(1))})`];
+  return['','Come il caso','qui non aiuta a prevedere'];
+}
 function labRender(R){
-  const yrs=(R.to-R.from)/(365.25*864e5);
-  document.getElementById('labTitle').textContent=`Entro ${R.R} km da ${R.c.short}`;
-  document.getElementById('labSub').textContent=`${_labDate(R.from)} – oggi · magnitudo da ${_labF(R.minMag.toFixed(1))}`;
-  const ratio=R.norm>0?R.c30/R.norm:null;
-  const mcNote=R.mc1&&R.mc2&&Math.abs(R.mc1-R.mc2)>=0.3?`<div class="lab-warn">Il catalogo è più completo nella seconda metà del periodo (soglia ${_labF(R.mc1.toFixed(1))} prima, ${_labF(R.mc2.toFixed(1))} dopo): per i conti si usa la più alta, ${_labF(R.Mc.toFixed(1))}.</div>`:'';
+  const yrs=(R.to-R.from)/(365.25*864e5),Y=yrs>=1.5?Math.round(yrs)+' anni':'1 anno';
+  document.getElementById('labSub').textContent=`${R.R} km da ${R.c.short} · ${R.from<=Date.UTC(1985,0,2)?'dal 1985':Y}`;
+  const nT=R.targets.length,rows=[];
+  /* ritmo di oggi */
+  const ratio=R.norm>0?R.c30/R.norm:null,c30=Math.round(R.c30);
+  const nS=n=>n===1?'1 scossa':n+' scosse';
+  if(ratio==null)rows.push(_labRow('pulse','clay','Il ritmo di oggi',null,`${nS(c30)} nell'ultimo mese.`));
+  else{const pill=ratio>=1.8?['up','più vivace']:ratio<=0.5?['down','più calmo']:['ok','nella norma'];
+    rows.push(_labRow('pulse','clay','Il ritmo di oggi',pill,`${nS(c30)} nell'ultimo mese, di solito ${R.norm<1.5&&R.norm>=0.5?'è 1':'sono '+_labN(R.norm)}.`));}
+  /* ultimo cambio di ritmo */
+  const lc=R.cps[R.cps.length-1];
+  rows.push(_labRow('turn','navy','L\'ultimo cambio di ritmo',null,lc?`Il ${_labDate(R.from+lc.day*864e5)} il ritmo è ${lc.after>lc.before?'salito':'sceso'}: da ${_labN(lc.before)} a ${_labN(lc.after)} scosse al mese.`:'Il ritmo non è mai cambiato in modo netto: le differenze sono quelle del caso.'));
+  /* b-value */
+  if(R.bAll){const b=R.bAll.b,pill=b<0.8?['up','più scosse grandi']:b>1.2?['down','più scosse piccole']:['ok','nella media'];
+    const k=Math.pow(10,b),kk=k<3?_labF(k.toFixed(1)):Math.round(k);
+    rows.push(_labRow('bars','green','Scosse piccole e grandi',pill,`b-value ${_labF(b.toFixed(2))}: per ogni scossa di magnitudo 4 ce ne sono circa ${kk} di magnitudo 3.`));}
+  /* segnali */
+  const on=R.SIG.filter(s=>s.nowAlarm);
+  let sigTxt;
+  if(!on.length)sigTxt='Nessuno dei tre segnali è acceso in questo momento.';
+  else{const v=on.length===1?_labVerdict(on[0],nT):null;
+    sigTxt=`Acces${on.length>1?'i':'o'}: ${on.map(s=>s.short).join(', ')}. `+(v?(v[1]==='Utile'?'In passato qui ha anticipato le scosse forti più del caso.':v[1]==='Incerto'?'In passato qui ha fatto appena meglio del caso.':v[1]==='Pochi dati'?'Qui ci sono troppo poche scosse forti per sapere quanto vale.':'In passato qui non ha anticipato le scosse forti meglio del caso.'):'Più sotto vedi come si sono comportati in passato.');}
+  rows.push(_labRow('bulb','grey','Segnali accesi oggi',on.length?['up',on.length+' su 3']:['','nessuno'],sigTxt));
+  /* completezza */
+  const mid=new Date(R.from+(R.to-R.from)/2).getFullYear();
+  rows.push(_labRow('lens','grey','Quanto è completo il catalogo',null,`Qui vengono registrate tutte le scosse da magnitudo ${_labF(R.Mc.toFixed(1))} in su, e per i conti usiamo solo quelle. Le più piccole a volte sfuggono.`+
+    (R.mc1&&R.mc2&&Math.abs(R.mc1-R.mc2)>=0.3?` Fino al ${mid} ne sfuggivano di più.`:'')));
+  document.getElementById('labBrief').innerHTML=rows.join('');
+  /* riquadri */
+  const big=R.evs.reduce((m,e)=>e.mag>m.mag?e:m,R.evs[0]),nBig=R.evs.filter(e=>e.mag>=R.Mt).length,perM=R.evs.length/(yrs*12);
   document.getElementById('labTiles').innerHTML=`
-    <div><b>${R.evs.length.toLocaleString('it-IT')}</b><span>eventi in ${yrs>=2?Math.round(yrs)+' anni':'1 anno'}</span></div>
-    <div><b>${_labF(R.Mc.toFixed(1))}</b><span>magnitudo da cui il catalogo è completo (${R.C.length.toLocaleString('it-IT')} eventi)</span></div>
-    <div><b>${R.bAll?_labF(R.bAll.b.toFixed(2)):'—'}</b><span>b-value della zona${R.bAll?' (± '+_labF(R.bAll.sd.toFixed(2))+')':''}</span></div>
-    <div><b>${ratio==null?'—':ratio<0.05?'≈ 0':'× '+_labF(ratio.toFixed(1))}</b><span>ritmo dell'ultimo mese rispetto al normale (${Math.round(R.c30)} eventi contro ${_labF(R.norm.toFixed(1))})</span></div>`+mcNote;
-  /* punti di svolta */
+    <div><b>${R.evs.length.toLocaleString('it-IT')}</b><span>scosse in ${Y}</span></div>
+    <div><b class="clay">${nBig}</b><span>scosse forti, da ${_labF(R.Mt.toFixed(1))} in su</span></div>
+    <div><b>${_labF(big.mag.toFixed(1))}</b><span>la più forte, ${_labDate(big.t)}</span></div>
+    <div><b>${_labN(perM)} al mese</b><span>il ritmo medio</span></div>`;
+  /* cambi di ritmo */
   const cp=R.cps;
-  document.getElementById('labCP').innerHTML=cp.length?`<div class="stf-top-h">Punti di svolta del ritmo</div><ol class="lab-cp">`+cp.map(p=>{
-    const t=R.from+p.day*864e5,up=p.after>p.before,f=v=>v<1?_labF(v.toFixed(1)):Math.round(v);
-    return `<li><b>${_labDate(t)}</b>: il ritmo ${up?'sale':'scende'} da ${f(p.before)} a ${f(p.after)} eventi al mese${up&&p.after>p.before*4?' (sequenza o sciame)':''}</li>`;}).join('')+'</ol>':
-    '<p class="felt-note" style="margin:0">Nessun cambio di ritmo abbastanza netto da distinguersi dal caso.</p>';
+  document.getElementById('labCP').innerHTML=cp.length?`<div class="lab-cph">I momenti in cui il ritmo è cambiato</div><div class="lab-cpl">`+cp.map((p,i)=>{
+    const t=R.from+p.day*864e5,up=p.after>p.before;
+    return `<div><span class="n">${i+1}</span><b>${_labDate(t)}</b><span class="${up?'up':'dn'}">${up?'sale':'scende'}, da ${_labN(p.before)} a ${_labN(p.after)} al mese${up&&p.after>p.before*4?'<br>(sequenza o sciame)':''}</span></div>`;}).join('')+'</div>':
+    '<p class="felt-note" style="margin:0">Il ritmo non è mai cambiato in modo abbastanza netto da escludere il caso.</p>';
   /* nota b-value */
   const last=R.bser[R.bser.length-1];
-  document.getElementById('labBNote').textContent=R.bser.length?`Ogni punto usa le ultime ${R.bser[0].n} scosse complete fino a quel momento. Ultimo valore: ${_labF(last.b.toFixed(2))} ± ${_labF(last.sd.toFixed(2))}. Attenzione: subito dopo una scossa forte il catalogo perde molti piccoli eventi, e il b-value può sembrare più basso di quello che è.`:'Troppi pochi eventi per seguire il b-value nel tempo.';
+  document.getElementById('labBNote').innerHTML=R.bser.length?`Oggi vale <b>${_labF(last.b.toFixed(2))}</b>, ${last.b<0.8?'sotto la fascia normale':last.b>1.2?'sopra la fascia normale':'nella fascia normale'}. Ogni punto è calcolato sulle ${R.bser[0].n} scosse precedenti; la zona colorata attorno alla linea è il margine d'incertezza. Subito dopo una scossa forte molte scosse piccole non vengono registrate, e il b-value può sembrare più basso di quanto sia.`:'Ci sono troppo poche scosse per seguire il b-value nel tempo.';
   /* verifica */
-  const nT=R.targets.length;
-  document.getElementById('labVerSub').textContent=`Terremoti di magnitudo ${_labF(R.Mt.toFixed(1))} o più da "anticipare" nella zona: ${nT}${nT?' (contando solo il primo di ogni gruppo di 30 giorni)':''}. Verifica dal ${_labDate(R.from+R.start*864e5)}.`;
-  const pc=v=>Math.round(v*100)+'%';
+  document.getElementById('labVerSub').textContent=nT?`Scosse forti da controllare: ${nT}, dal ${_labDate(R.from+R.start*864e5)} (se ne arrivano più di una in 30 giorni contiamo solo la prima).`:`Dal ${_labDate(R.from+R.start*864e5)} qui non ci sono state scosse forti da controllare.`;
   document.getElementById('labVerify').innerHTML=R.SIG.map(s=>{
-    let verdict;
-    if(nT<3)verdict='Troppo pochi terremoti forti in questa zona per giudicarlo.';
-    else if(s.hits>=2&&s.gain>=2)verdict='In questa zona ha anticipato le scosse forti più del caso.';
-    else if(s.gain>1.2&&s.hits>=1)verdict='Poco meglio del caso: non basta per fidarsi.';
-    else verdict='Non ha fatto meglio del caso.';
-    return `<div class="lab-sig ${s.nowAlarm?'on':''}"><div class="lab-sig-h"><b>${s.name}</b><span class="lab-pill">${s.now?'acceso oggi':s.nowAlarm?'allerta in corso':'spento'}</span></div>
-      <p>${_esc(s.desc)}.</p>
-      <div class="lab-sig-g"><div><b>${nT?s.hits+' su '+nT:'—'}</b><span>scosse forti cadute in allerta</span></div>
-        <div><b>${pc(s.tau)}</b><span>del tempo in allerta</span></div>
-        <div><b>${s.tau>0&&nT?'× '+_labF(s.gain.toFixed(1)):'—'}</b><span>guadagno sul caso</span></div>
-        <div><b>${s.falseEp}${s.episodes?' su '+s.episodes:''}</b><span>allerte senza scossa forte</span></div></div>
-      <p class="lab-verdict">${verdict}</p></div>`;}).join('');
+    const v=_labVerdict(s,nT);
+    const l1=nT?`Si era acceso prima di <b>${s.hits} ${nT===1?'su 1':'delle '+nT}</b> scosse forti`:'Nessuna scossa forte da controllare';
+    const l2=`È rimasto acceso ${_labPc(s.tau)} del tempo`;
+    const l3=s.episodes?`Si è acceso <b>${s.episodes===1?'1 volta':s.episodes+' volte'}</b>${nT?(s.falseEp===0?', sempre con una scossa forte dopo':s.falseEp===s.episodes?', mai con una scossa forte dopo':`, ${s.falseEp} senza nessuna scossa forte dopo`):''}`:'Non si è mai acceso';
+    return `<div class="lab-sig ${s.nowAlarm?'on':''}"><div class="lab-sig-h"><b><i style="background:${s.col}"></i>${s.name}</b><span class="lab-p ${s.nowAlarm?'on':''}">${s.now?'acceso oggi':s.nowAlarm?'acceso':'spento'}</span></div>
+      <p>${_esc(s.desc)}</p>
+      <ul>${s.episodes?`<li>${l1}</li><li>${l2}</li><li>${l3}</li>`:'<li>Non si è mai acceso in questi anni.</li>'}</ul>
+      <div class="lab-sig-v"><span class="lab-p ${v[0]}">${v[1]}</span><span>${v[2]}</span></div></div>`;}).join('');
   labDrawAll(R);
 }
 function labDrawAll(R){labDrawCum(R);labDrawB(R);labDrawMT(R);labDrawDT(R);labDrawSig(R);}
@@ -5431,23 +5503,21 @@ function _labGridY(ctx,w,h,pad,vals,fmt,Y){
   for(const v of vals){const y=Y(v);ctx.strokeStyle='#EFE8DC';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillStyle='#5F574F';ctx.fillText(fmt(v),pad.l-6,y+4);}
 }
 function labDrawCum(R){
-  const{ctx,w,h}=_labCanvas('labCum',230),pad=LAB_PAD,N=R.cum.length,Emax=R.cum.length?R.cum[N-1].e:1;
+  const{ctx,w,h}=_labCanvas('labCum',230),pad=LAB_PAD,N=R.cum.length;
   const X=t=>pad.l+(t-R.from)/(R.to-R.from)*(w-pad.l-pad.r),Y=v=>h-pad.b-v/Math.max(1,N)*(h-pad.t-pad.b);
   _labGridY(ctx,w,h,pad,[0,Math.round(N/2),N],v=>v.toLocaleString('it-IT'),Y);
-  ctx.strokeStyle='#8A8075';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(X(R.from),Y(0));ctx.lineTo(X(R.to),Y(N));ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#A8A29E';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(X(R.from),Y(0));ctx.lineTo(X(R.to),Y(N));ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;
   let lastX=-99,row=0;
-  R.cps.forEach((p,i)=>{const x=X(R.from+p.day*864e5);ctx.strokeStyle='rgba(124,58,237,.55)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.setLineDash([]);
-    row=x-lastX<13?row+1:0;lastX=x;
-    ctx.fillStyle='#7C3AED';ctx.font='700 10px Inter,system-ui,sans-serif';ctx.textAlign='center';
-    const ty=pad.t+8+row*11;ctx.fillStyle='#FFFFFF';ctx.fillRect(x-5,ty-9,10,11);ctx.fillStyle='#7C3AED';ctx.fillText(String(i+1),x,ty);});
-  ctx.strokeStyle='#1C1917';ctx.lineWidth=1.4;ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(X(R.from),Y(0));
-  R.cum.forEach(p=>ctx.lineTo(X(p.t),Y(p.e/Emax*N)));ctx.lineTo(X(R.to),Y(N));ctx.stroke();ctx.setLineDash([]);
+  R.cps.forEach((p,i)=>{const x=X(R.from+p.day*864e5);ctx.strokeStyle='rgba(63,74,115,.55)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.setLineDash([]);
+    row=x-lastX<15?row+1:0;lastX=x;
+    ctx.font='700 10px Inter,system-ui,sans-serif';ctx.textAlign='center';
+    const ty=pad.t+9+row*15;ctx.fillStyle='#3F4A73';ctx.beginPath();ctx.arc(x,ty-3.5,7,0,7);ctx.fill();ctx.fillStyle='#FFFFFF';ctx.fillText(String(i+1),x,ty);});
   ctx.strokeStyle='#C2410C';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(X(R.from),Y(0));let prev=0;
   R.cum.forEach(p=>{const x=X(p.t);ctx.lineTo(x,Y(prev));ctx.lineTo(x,Y(p.n));prev=p.n;});ctx.lineTo(X(R.to),Y(prev));ctx.stroke();ctx.lineWidth=1;
   /* scosse da anticipare */
   const big=R.evs.filter(e=>e.mag>=R.Mt);
   for(const e of big){let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(R.cum[m].t<=e.t)lo=m+1;else hi=m;}
-    const x=X(e.t),y=Y(lo);ctx.fillStyle='#B42318';ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x-5,y-1);ctx.lineTo(x+5,y-1);ctx.closePath();ctx.fill();}
+    const x=X(e.t),y=Y(lo);ctx.fillStyle='#9A3412';ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x-5,y-1);ctx.lineTo(x+5,y-1);ctx.closePath();ctx.fill();}
   _labAxisX(ctx,w,h,R,pad);
 }
 function labDrawB(R){
@@ -5456,12 +5526,13 @@ function labDrawB(R){
   const lo=Math.min(0.5,...S.map(s=>s.b-s.sd)),hi=Math.max(1.5,...S.map(s=>s.b+s.sd));
   const X=t=>pad.l+(t-R.from)/(R.to-R.from)*(w-pad.l-pad.r),Y=v=>h-pad.b-(v-lo)/(hi-lo)*(h-pad.t-pad.b);
   const ticks=[];for(let v=Math.ceil(lo*5)/5;v<=hi+1e-9;v+=0.2)ticks.push(Math.round(v*10)/10);
+  ctx.fillStyle='#EAF3EC';ctx.fillRect(pad.l,Y(1.2),w-pad.l-pad.r,Y(0.8)-Y(1.2));
   _labGridY(ctx,w,h,pad,ticks.filter((_,i)=>i%2===0),v=>_labF(v.toFixed(1)),Y);
-  ctx.fillStyle='rgba(124,58,237,.14)';ctx.beginPath();S.forEach((s,i)=>{const x=X(s.t);i?ctx.lineTo(x,Y(s.b+s.sd)):ctx.moveTo(x,Y(s.b+s.sd));});
+  ctx.fillStyle='#2F6B3E';ctx.font='600 10.5px Inter,system-ui,sans-serif';ctx.textAlign='right';ctx.fillText('fascia normale',w-pad.r-4,Y(0.8)-5);
+  ctx.fillStyle='rgba(63,74,115,.16)';ctx.beginPath();S.forEach((s,i)=>{const x=X(s.t);i?ctx.lineTo(x,Y(s.b+s.sd)):ctx.moveTo(x,Y(s.b+s.sd));});
   for(let i=S.length-1;i>=0;i--)ctx.lineTo(X(S[i].t),Y(S[i].b-S[i].sd));ctx.closePath();ctx.fill();
-  if(R.bAll){ctx.strokeStyle='#8A8075';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(pad.l,Y(R.bAll.b));ctx.lineTo(w-pad.r,Y(R.bAll.b));ctx.stroke();ctx.setLineDash([]);}
-  ctx.strokeStyle='#7C3AED';ctx.lineWidth=2;ctx.beginPath();S.forEach((s,i)=>{const x=X(s.t);i?ctx.lineTo(x,Y(s.b)):ctx.moveTo(x,Y(s.b));});ctx.stroke();ctx.lineWidth=1;
-  for(const e of R.evs)if(e.mag>=R.Mt){const x=X(e.t);ctx.fillStyle='#B42318';ctx.beginPath();ctx.moveTo(x,h-pad.b);ctx.lineTo(x-4,h-pad.b+6);ctx.lineTo(x+4,h-pad.b+6);ctx.closePath();ctx.fill();}
+  ctx.strokeStyle='#3F4A73';ctx.lineWidth=2.4;ctx.beginPath();S.forEach((s,i)=>{const x=X(s.t);i?ctx.lineTo(x,Y(s.b)):ctx.moveTo(x,Y(s.b));});ctx.stroke();ctx.lineWidth=1;
+  for(const e of R.evs)if(e.mag>=R.Mt){const x=X(e.t);ctx.fillStyle='#9A3412';ctx.beginPath();ctx.moveTo(x,h-pad.b);ctx.lineTo(x-4,h-pad.b+6);ctx.lineTo(x+4,h-pad.b+6);ctx.closePath();ctx.fill();}
   _labAxisX(ctx,w,h,R,pad);
 }
 function labDrawMT(R){
@@ -5469,7 +5540,8 @@ function labDrawMT(R){
   const lo=Math.floor(R.minMag),hi=Math.max(lo+2,Math.ceil(Math.max(...R.evs.map(e=>e.mag))+.2));
   const X=t=>pad.l+(t-R.from)/(R.to-R.from)*(w-pad.l-pad.r),Y=v=>h-pad.b-(v-lo)/(hi-lo)*(h-pad.t-pad.b);
   const ticks=[];for(let v=lo;v<=hi;v++)ticks.push(v);_labGridY(ctx,w,h,pad,ticks,v=>'M'+v,Y);
-  ctx.strokeStyle='#B42318';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(pad.l,Y(R.Mt));ctx.lineTo(w-pad.r,Y(R.Mt));ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#C2410C';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(pad.l,Y(R.Mt));ctx.lineTo(w-pad.r,Y(R.Mt));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#9A3412';ctx.font='600 10.5px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('scossa forte',pad.l+4,Y(R.Mt)-4);
   for(const e of R.evs){ctx.fillStyle=magCol(e.mag);ctx.globalAlpha=e.mag>=R.Mt?1:.6;ctx.beginPath();ctx.arc(X(e.t),Y(e.mag),Math.max(1.5,Math.min(6,(e.mag-lo+.6)*1.3)),0,7);ctx.fill();}
   ctx.globalAlpha=1;_labAxisX(ctx,w,h,R,pad);
 }
@@ -5480,18 +5552,18 @@ function labDrawDT(R){
   const lo=Math.floor(R.minMag);
   for(const e of R.evs){ctx.fillStyle=magCol(e.mag);ctx.globalAlpha=e.mag>=R.Mt?1:.55;ctx.beginPath();ctx.arc(X(e.t),Y(Math.min(e.d,R.R)),Math.max(1.5,Math.min(7,(e.mag-lo+.6)*1.4)),0,7);ctx.fill();}
   ctx.globalAlpha=1;
-  ctx.fillStyle='#5F574F';ctx.font='600 10.5px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('distanza da '+R.c.short,pad.l+4,pad.t+10);
+  ctx.fillStyle='#5F574F';ctx.font='600 10.5px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('distanza da '+R.c.short,pad.l+4,h-pad.b-6);
   _labAxisX(ctx,w,h,R,pad);
 }
 function labDrawSig(R){
-  const rows=R.SIG.length,{ctx,w,h}=_labCanvas('labSig',34+rows*28),pad={l:96,r:10,t:8,b:22};
+  const rows=R.SIG.length,{ctx,w,h}=_labCanvas('labSig',34+rows*28),pad={l:100,r:10,t:8,b:22};
   const X=d=>pad.l+d/R.D*(w-pad.l-pad.r),rh=(h-pad.t-pad.b)/rows;
   R.SIG.forEach((s,i)=>{const y=pad.t+i*rh;
     ctx.fillStyle='#F5F1EA';ctx.fillRect(pad.l,y+4,w-pad.l-pad.r,rh-8);
-    ctx.fillStyle='rgba(124,58,237,.45)';for(let d=R.start;d<=R.D;){if(!s.alarm[d]){d++;continue;}let e=d;while(e<=R.D&&s.alarm[e])e++;ctx.fillRect(X(d),y+4,Math.max(1.5,X(e)-X(d)),rh-8);d=e;}
+    ctx.fillStyle=s.col;for(let d=R.start;d<=R.D;){if(!s.alarm[d]){d++;continue;}let e=d;while(e<=R.D&&s.alarm[e])e++;ctx.fillRect(X(d),y+4,Math.max(1.5,X(e)-X(d)),rh-8);d=e;}
     ctx.fillStyle='#1C1917';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='right';ctx.fillText(s.name,pad.l-8,y+rh/2+4);});
   ctx.fillStyle='rgba(28,25,23,.06)';ctx.fillRect(pad.l,pad.t,X(R.start)-pad.l,h-pad.t-pad.b);
-  for(const t of R.targets){const x=X(t.day);ctx.strokeStyle='#B42318';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();}
+  for(const t of R.targets){const x=X(t.day);ctx.strokeStyle='#1C1917';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();}
   ctx.lineWidth=1;_labAxisX(ctx,w,h,R,{l:pad.l,r:pad.r});
 }
 
