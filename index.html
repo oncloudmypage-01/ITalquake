@@ -112,6 +112,7 @@ window.IC=(function(){
     planets:W('<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-22 12 12)"/><circle cx="20.2" cy="8.4" r="1.1" fill="currentColor" stroke="none"/>'),
     forecast:W('<path d="M4 19V5"/><path d="M4 19h16"/><path d="M6 15l4-4 3 3 6-7"/><path d="M17 7h3v3"/>'),
     grid:W('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>'),
+    lab:W('<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7 15h10"/>'),
     neural:W('<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6.8l3.3 4M7 17.2l3.3-4M13.7 10.8 17 6.8M13.7 13.2l3.3 4"/>'),
     archive:W('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>')
   };
@@ -1558,6 +1559,30 @@ body.map-fs-on{overflow:hidden;}
 .stf-row .n{flex:1;min-width:0;display:flex;flex-direction:column;}
 .stf-row .n b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .stf-row .n span{font-size:12px;color:#5F574F;}
+.lab-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.lab-tiles>div{background:#F5F1EA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}
+.lab-tiles b{font-size:20px;font-weight:700;color:#1C1917;}.lab-tiles span{font-size:12px;color:#5F574F;line-height:1.35;}
+.lab-warn{grid-column:1/-1;background:#FBEADB;color:#7C2D12;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;}
+.lab-cv{display:block;width:100%;}
+.lab-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#3F3833;}
+.lab-leg span{display:inline-flex;align-items:center;gap:6px;}
+.lab-leg i{width:16px;height:3px;border-radius:2px;display:inline-block;}
+.lab-leg i.dash{background:repeating-linear-gradient(90deg,#8A8075 0 4px,transparent 4px 7px);}
+.lab-leg i.tri{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #B42318;border-radius:0;}
+.lab-cp{margin:0;padding-left:20px;font-size:13.5px;line-height:1.55;color:#3F3833;}
+.lab-cp li::marker{color:#7C3AED;font-weight:700;}
+.lab-ver{display:flex;flex-direction:column;gap:10px;}
+.lab-sig{border:1px solid #E3DBCC;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;}
+.lab-sig.on{border-color:#7C3AED;background:#FAF7FF;}
+.lab-sig-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.lab-sig-h b{font-size:15px;}
+.lab-pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:#EFE8DC;color:#5F574F;}
+.lab-sig.on .lab-pill{background:#7C3AED;color:#FFFFFF;}
+.lab-sig p{margin:0;font-size:13px;color:#3F3833;line-height:1.45;}
+.lab-sig-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.lab-sig-g div{background:#F5F1EA;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;}
+.lab-sig-g b{font-size:17px;}.lab-sig-g span{font-size:11.5px;color:#5F574F;}
+.lab-sig .lab-verdict{font-weight:600;color:#1C1917;}
 .stf-leg{background:rgba(255,255,255,.95);border-radius:10px;padding:6px 8px;display:flex;gap:3px;align-items:center;font:700 11px var(--font);box-shadow:0 1px 4px rgba(0,0,0,.15);}
 .stf-leg b{margin-right:4px;font-weight:700;color:#1C1917;}
 .stf-leg span{padding:2px 6px;border-radius:6px;}
@@ -1988,6 +2013,13 @@ body.sv-on{overflow:hidden;}
         <div class="side-menu-text">
           <div class="side-menu-title">Rete Neurale <span class="side-badge">Sperimentale</span></div>
           <div class="side-menu-desc">Reti neurali addestrate su tutto il catalogo INGV dal 1985, con il confronto storico dal 1005, "proseguono" l'andamento degli eventi</div>
+        </div>
+      </button>
+      <button class="side-menu-item" onclick="closeSideMenu();goSection('lab')">
+        <span class="ic side-menu-icon" data-ic="lab" style="color:#7C3AED;"></span>
+        <div class="side-menu-text">
+          <div class="side-menu-title">Laboratorio sequenze <span class="side-badge">Nuovo</span></div>
+          <div class="side-menu-desc">Come evolve la sismicità di una zona: ritmo, b-value, migrazioni e segnali, ognuno verificato sul passato</div>
         </div>
       </button>
       <div class="side-menu-hint">Altri strumenti in arrivo…</div>
@@ -2497,6 +2529,10 @@ body.sv-on{overflow:hidden;}
           <span class="tool-top"><span class="tool-ic ic" data-ic="neural"></span><span class="tl-badge">Nuovo</span></span>
           <span class="tool-t">Rete neurale</span><span class="tool-d">Prosegue l'andamento degli eventi</span>
         </button>
+        <button class="tool-tile" onclick="goSection('lab')" style="--tc:#7C3AED">
+          <span class="tool-top"><span class="tool-ic ic" data-ic="lab"></span><span class="tl-badge">Nuovo</span></span>
+          <span class="tool-t">Laboratorio sequenze</span><span class="tool-d">Ritmo, b-value e segnali, verificati sulla storia</span>
+        </button>
       </div>
       <div class="tools-lab">Impostazioni</div>
       <div class="tools-list">
@@ -2570,6 +2606,64 @@ body.sv-on{overflow:hidden;}
         legge di Gutenberg-Richter con b-value stimato dai dati. La previsione è autoregressiva: ogni giorno
         previsto diventa ingresso per il successivo. La fascia indica il disaccordo tra le 5 reti.
         Fonte dati: <code>webservices.ingv.it/fdsnws/event/1/query</code>.
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ LABORATORIO SEQUENZE ═══ -->
+  <div class="section" id="sectionLab">
+    <div class="container">
+      <div class="header">
+        <div class="title-wrap"><h1>Laboratorio sequenze</h1>
+          <p>Come evolve la sismicità intorno a una località: il ritmo degli eventi e i suoi punti di svolta, il b-value, dove e quanto forti avvengono le scosse. Tre segnali classici vengono poi verificati sulla storia della zona: quante volte hanno anticipato un terremoto più forte, e quante volte no.</p></div>
+        <span class="badge" style="background:rgba(124,58,237,.12);color:#6D28D9;border:1px solid rgba(124,58,237,.35);">Curiosità scientifica</span>
+      </div>
+      <section class="panel" style="margin-top:12px;">
+        <div class="panel-header"><h2>Zona e periodo</h2></div>
+        <div class="controls">
+          <div class="field"><label for="labCenterIn">Località al centro</label>
+            <div class="st-center">
+              <input id="labCenterIn" type="text" autocomplete="off" placeholder="Scrivi un comune, es. Montesarchio" oninput="labCenterSuggest()" onfocus="labCenterSuggest()"/>
+              <button type="button" class="st-loc" onclick="labCenterHere()" aria-label="Usa la mia posizione" title="Usa la mia posizione"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+            </div>
+            <div id="labCenterSug" class="st-sug" hidden></div></div>
+          <div class="field"><label>Raggio</label>
+            <div class="st-chips" id="labRadChips">
+              <button type="button" data-r="10" onclick="labSetRadius(10)">10 km</button><button type="button" data-r="20" onclick="labSetRadius(20)">20 km</button><button type="button" data-r="30" class="on" onclick="labSetRadius(30)">30 km</button><button type="button" data-r="50" onclick="labSetRadius(50)">50 km</button><button type="button" data-r="100" onclick="labSetRadius(100)">100 km</button>
+            </div></div>
+          <div class="row-2">
+            <div class="field"><label for="labYears">Periodo</label>
+              <select id="labYears"><option value="2">Ultimi 2 anni</option><option value="5">Ultimi 5 anni</option><option value="10" selected>Ultimi 10 anni</option><option value="20">Ultimi 20 anni</option><option value="all">Dal 1985</option></select></div>
+            <div class="field"><label for="labMinMag">Magnitudo da</label>
+              <select id="labMinMag"><option value="1">1,0</option><option value="1.5" selected>1,5</option><option value="2">2,0</option><option value="2.5">2,5</option></select></div>
+          </div>
+          <div class="field"><label for="labTarget">Terremoti da "anticipare" nella verifica</label>
+            <select id="labTarget"><option value="3">Magnitudo 3,0 o più</option><option value="3.5" selected>Magnitudo 3,5 o più</option><option value="4">Magnitudo 4,0 o più</option><option value="4.5">Magnitudo 4,5 o più</option></select></div>
+          <button class="btn btn-purple" id="labRunBtn" onclick="runLab()">Analizza la zona</button>
+          <div class="nn-prog" id="labProg" style="display:none;"><div id="labProgBar"></div></div>
+          <div id="labStatus" class="status">Scegli la località e premi Analizza.</div>
+        </div>
+      </section>
+      <div id="labOut" hidden>
+        <section class="panel"><div class="panel-header"><h2 id="labTitle">Risultato</h2><p id="labSub"></p></div>
+          <div style="padding:0 16px 16px;"><div class="lab-tiles" id="labTiles"></div></div></section>
+        <section class="panel"><div class="panel-header"><h2>Ritmo degli eventi</h2><p>Curva cumulata: sale ripida quando la sismicità accelera, piatta nei periodi calmi</p></div>
+          <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:10px;">
+            <div class="lab-leg"><span><i style="background:#C2410C"></i>numero di eventi</span><span><i style="background:#1C1917"></i>energia liberata</span><span><i class="dash"></i>ritmo costante</span><span><i style="background:#7C3AED"></i>punti di svolta</span><span><i class="tri"></i>M ≥ soglia</span></div>
+            <canvas id="labCum" class="lab-cv"></canvas>
+            <div id="labCP"></div></div></section>
+        <section class="panel"><div class="panel-header"><h2>b-value nel tempo</h2><p>Quante scosse piccole ci sono per ogni grande: valori bassi indicano relativamente più eventi forti</p></div>
+          <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:10px;">
+            <canvas id="labB" class="lab-cv"></canvas><p class="felt-note" id="labBNote" style="margin:0"></p></div></section>
+        <section class="panel"><div class="panel-header"><h2>Magnitudo e distanza nel tempo</h2><p>Ogni punto è un terremoto. Nel secondo grafico la distanza dalla località: le scosse che si allontanano o si avvicinano col tempo indicano una sequenza che migra</p></div>
+          <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:6px;">
+            <canvas id="labMT" class="lab-cv"></canvas><canvas id="labDT" class="lab-cv"></canvas></div></section>
+        <section class="panel"><div class="panel-header"><h2>Segnali e verifica sul passato</h2><p id="labVerSub"></p></div>
+          <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;">
+            <canvas id="labSig" class="lab-cv"></canvas>
+            <div id="labVerify" class="lab-ver"></div>
+            <p class="felt-note" style="margin:0">Come si legge: un segnale "acceso" fa scattare un'allerta per i 30 giorni successivi. Il guadagno confronta quante scosse forti sono cadute dentro le allerte con quante ci sarebbero cadute per puro caso, accendendo l'allerta altrettanto spesso ma a caso. Con pochi terremoti forti nella zona i numeri sono fragili. Nessuno di questi segnali è una previsione: in sismologia nessuno si è finora dimostrato affidabile da solo.</p>
+          </div></section>
       </div>
     </div>
   </div>
@@ -3234,7 +3328,7 @@ function goSection(sec){
   const titles={terremoti:['quake','Terremoti'],mappa:['map','Mappa'],sismogrammi:['seismo','Sismogrammi'],
     focali:['focal','Meccanismi Focali'],storico:['storico','Storico'],notifiche:['bell','Notifiche'],
     localizzazione:['locate','Localizzazione'],sciami:['swarm','Sciami Sismici'],
-    catalogo:['archive','Catalogo Storico'],rete:['neural','Rete Neurale'],monitor:['seismo','GlobalQuake Italia'],strumenti:['grid','Strumenti']};
+    catalogo:['archive','Catalogo Storico'],rete:['neural','Rete Neurale'],lab:['lab','Laboratorio sequenze'],monitor:['seismo','GlobalQuake Italia'],strumenti:['grid','Strumenti']};
   const _tt=titles[sec];
   document.getElementById('topTitle').innerHTML=_tt?('<span class="ic">'+(window.IC?IC[_tt[0]]:'')+'</span>'+_tt[1]):'ITalquake';
   document.getElementById('filterToggle').style.display=(sec==='terremoti'||sec==='mappa')?'':'none';
@@ -3277,6 +3371,9 @@ function goSection(sec){
   } else if(sec==='rete'){
     document.getElementById('sectionRete').classList.add('active');
     initRete();
+  } else if(sec==='lab'){
+    document.getElementById('sectionLab').classList.add('active');
+    initLab();
   } else if(sec==='monitor'){
     document.getElementById('sectionMonitor').classList.add('active');
     setTimeout(startMonitor,60);
@@ -3296,7 +3393,7 @@ function goSection(sec){
 /* le sezioni raggiungibili da "Strumenti" tengono acceso quel tab */
 (function(){const _gs=goSection;goSection=function(sec){_gs(sec);
   if(sec!=='monitor'&&typeof stopMonitor==='function')stopMonitor();
-  if(['strumenti','storico','catalogo','sciami','rete','monitor','notifiche','localizzazione'].includes(sec)){
+  if(['strumenti','storico','catalogo','sciami','rete','lab','monitor','notifiche','localizzazione'].includes(sec)){
     const b=document.getElementById('btStor');if(b)b.classList.add('active');}};})();
 /* Frecce avanti/indietro e tasto back mobile */
 window.addEventListener('popstate',e=>{
@@ -5094,6 +5191,309 @@ function stRestoreWhere(){
   stUpdateBtn();
 }
 document.addEventListener('click',e=>{const b=document.getElementById('stCenterSug');if(b&&!b.hidden&&!e.target.closest('#stWRad .field'))b.hidden=true;});
+
+/* ================================================================
+   LABORATORIO SEQUENZE
+   Ritmo (curva cumulata e punti di svolta), b-value nel tempo, magnitudo e
+   distanza nel tempo, e tre segnali classici verificati sul passato della
+   zona (accelerazione, calo del b-value, quiescenza). Nessuno è una previsione.
+================================================================ */
+let _labCenter=null,_labRadius=30,_labRunning=false,_labLast=null;const _labCache=new Map();
+const LAB_W=30;                 /* giorni di allerta dopo un segnale */
+function initLab(){
+  if(initLab.done){if(_labLast)setTimeout(()=>labDrawAll(_labLast),60);return;}
+  initLab.done=true;
+  try{
+    const r=+localStorage.getItem('itq_lab_radius');if([10,20,30,50,100].includes(r))_labRadius=r;
+    const c=JSON.parse(localStorage.getItem('itq_lab_center')||'null')||JSON.parse(localStorage.getItem('itq_st_center')||'null');
+    if(c&&isFinite(c.lat)){_labCenter=c;document.getElementById('labCenterIn').value=c.name;}
+  }catch(e){}
+  document.querySelectorAll('#labRadChips button').forEach(b=>b.classList.toggle('on',+b.dataset.r===_labRadius));
+  addEventListener('resize',()=>{if(_labLast&&document.getElementById('sectionLab').classList.contains('active'))labDrawAll(_labLast);});
+}
+async function labCenterSuggest(){
+  const inp=document.getElementById('labCenterIn'),box=document.getElementById('labCenterSug'),q=_stNorm(inp.value);
+  if(q.length<2){box.hidden=true;return;}
+  const com=await loadComuniData(),starts=[],inc=[];
+  for(const c of com){const n=_stNorm(c[0]);if(n.startsWith(q))starts.push(c);else if(inc.length<20&&n.includes(q))inc.push(c);}
+  const byName=(a,b)=>(_stNorm(a[0])===q?-1:0)-(_stNorm(b[0])===q?-1:0)||a[0].localeCompare(b[0],'it');
+  const list=starts.sort(byName).concat(inc.sort(byName)).slice(0,8);
+  window._labSugList=list;
+  box.innerHTML=list.length?list.map((c,i)=>`<button type="button" onclick="labCenterPick(${i})"><b>${_esc(c[0])}</b><span>${_esc(c[1])}</span></button>`).join(''):'<div class="st-sug-empty">Nessun comune trovato</div>';
+  box.hidden=false;
+}
+function labCenterPick(i){
+  const c=(window._labSugList||[])[i];if(!c)return;
+  _labCenter={name:c[0]+' ('+c[1]+')',short:c[0],lat:c[2],lon:c[3]};
+  document.getElementById('labCenterIn').value=_labCenter.name;document.getElementById('labCenterSug').hidden=true;
+  try{localStorage.setItem('itq_lab_center',JSON.stringify(_labCenter));}catch(e){}
+}
+function labCenterHere(){
+  const go=()=>{_labCenter={name:'la tua posizione',short:'la tua posizione',lat:userLat,lon:userLon};
+    document.getElementById('labCenterIn').value='La mia posizione';document.getElementById('labCenterSug').hidden=true;};
+  if(userLat!=null)go();else{locateUser();setTimeout(()=>{if(userLat!=null)go();},2500);}
+}
+function labSetRadius(r){_labRadius=r;document.querySelectorAll('#labRadChips button').forEach(b=>b.classList.toggle('on',+b.dataset.r===r));try{localStorage.setItem('itq_lab_radius',r);}catch(e){}}
+document.addEventListener('click',e=>{const b=document.getElementById('labCenterSug');if(b&&!b.hidden&&!e.target.closest('#sectionLab .field'))b.hidden=true;});
+
+/* catalogo INGV nel raggio, a blocchi annuali (divisi a metà se toccano il limite) */
+async function _labFetchRange(c,R,minMag,a,b){
+  const iso=ms=>new Date(ms).toISOString().slice(0,19);
+  const url=`${EQ_BASE}?format=text&orderby=time-asc&limit=20000&starttime=${iso(a)}&endtime=${iso(b)}&minmagnitude=${minMag}&latitude=${c.lat.toFixed(4)}&longitude=${c.lon.toFixed(4)}&maxradiuskm=${R}`;
+  for(let k=0;k<3;k++){
+    try{
+      const r=await fetch(url,{signal:AbortSignal.timeout(45000)});
+      if(r.status===204)return[];
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const evs=parseEqText(await r.text(),999);
+      if(evs.length>=19990&&b-a>2*864e5){const m=a+(b-a)/2;return (await _labFetchRange(c,R,minMag,a,m)).concat(await _labFetchRange(c,R,minMag,m,b));}
+      return evs;
+    }catch(e){if(k===2)throw e;await new Promise(r=>setTimeout(r,1500*(k+1)));}
+  }
+}
+async function _labFetch(c,R,minMag,from,to,onProg){
+  const key=[c.lat.toFixed(3),c.lon.toFixed(3),R,minMag,from].join('|');
+  const hit=_labCache.get(key);if(hit&&Date.now()-hit.at<10*60000)return hit.evs;
+  const parts=[];for(let a=from;a<to;a+=365.25*864e5)parts.push([a,Math.min(to,a+365.25*864e5)]);
+  const got=[];let done=0;const q=parts.slice();
+  await Promise.all([0,1,2,3].map(async()=>{while(q.length){const p=q.shift();got.push(...await _labFetchRange(c,R,minMag,p[0],p[1]));onProg&&onProg(++done,parts.length);}}));
+  const seen=new Set(),evs=[];
+  for(const e of got){if(seen.has(e.id))continue;seen.add(e.id);const t=_utcMs(e.time);if(isNaN(t))continue;
+    evs.push({id:e.id,t,mag:Math.round(e.mag*10)/10,depth:e.depth,lat:e.lat,lon:e.lon,place:e.place,d:haverDist(c.lat,c.lon,e.lat,e.lon)});}
+  evs.sort((a,b)=>a.t-b.t);
+  _labCache.set(key,{at:Date.now(),evs});
+  return evs;
+}
+/* completezza: massima curvatura + 0,2 */
+function _labMc(mags){
+  if(mags.length<20)return null;
+  const h=new Map();for(const m of mags){const k=Math.round(m*10);h.set(k,(h.get(k)||0)+1);}
+  let best=-1,bk=0;for(const[k,n]of h)if(n>best||(n===best&&k>bk)){best=n;bk=k;}
+  return Math.round(bk+2)/10;
+}
+/* b-value di Aki-Utsu con incertezza di Shi e Bolt */
+function _labB(mags,mc){
+  const m=mags.filter(v=>v>=mc-1e-9),n=m.length;if(n<30)return null;
+  const mean=m.reduce((a,b)=>a+b,0)/n,b=Math.LOG10E/(mean-(mc-0.05));
+  let ss=0;for(const v of m)ss+=(v-mean)**2;
+  return{b,sd:2.3*b*b*Math.sqrt(ss/(n*(n-1))),n};
+}
+/* punti di svolta del ritmo: segmentazione binaria con verosimiglianza di Poisson */
+function _labChangePoints(tDays,span){
+  const out=[],minN=12,minD=20;
+  const rec=(i,j,a,b,depth)=>{
+    const n=j-i;if(n<2*minN||depth>4||out.length>=10)return;
+    const LL0=n*Math.log(n/(b-a));let best=-Infinity,bk=-1,bs=0;
+    for(let k=i+minN;k<=j-minN;k++){
+      const sp=(tDays[k-1]+tDays[k])/2,d1=sp-a,d2=b-sp;if(d1<minD||d2<minD)continue;
+      const n1=k-i,n2=j-k,LL=n1*Math.log(n1/d1)+n2*Math.log(n2/d2);
+      if(LL>best){best=LL;bk=k;bs=sp;}
+    }
+    if(bk<0||best-LL0<2*Math.log(n)+2)return;
+    out.push({day:bs,before:(bk-i)/(bs-a)*30.44,after:(j-bk)/(b-bs)*30.44});
+    rec(i,bk,a,bs,depth+1);rec(bk,j,bs,b,depth+1);
+  };
+  rec(0,tDays.length,0,span,0);
+  return out.sort((x,y)=>x.day-y.day);
+}
+function labAnalyze(evs,c,R,from,to,Mt,minMag){
+  const DAY=864e5,D=Math.ceil((to-from)/DAY);
+  const half=evs.length>>1;
+  const mc1=_labMc(evs.slice(0,half).map(e=>e.mag)),mc2=_labMc(evs.slice(half).map(e=>e.mag));
+  const mcAll=_labMc(evs.map(e=>e.mag));
+  const Mc=Math.max(minMag,mc1||mcAll||minMag,mc2||mcAll||minMag);
+  const C=evs.filter(e=>e.mag>=Mc-1e-9);
+  const dayOf=t=>Math.floor((t-from)/DAY);
+  /* curva cumulata e energia (deformazione di Benioff) */
+  let cumE=0;const cum=C.map((e,i)=>{cumE+=Math.sqrt(Math.pow(10,1.5*e.mag+4.8));return{t:e.t,n:i+1,e:cumE};});
+  const cps=_labChangePoints(C.map(e=>(e.t-from)/DAY),Math.max(1,(to-from)/DAY));
+  /* b-value nel tempo, a finestre di eventi completi (solo dati passati per ogni punto) */
+  const Nw=Math.max(50,Math.min(200,Math.round(C.length/8))),step=Math.max(10,Math.round(Nw/4)),bser=[];
+  for(let k=Nw;k<=C.length;k+=step){const w=C.slice(k-Nw,k),r=_labB(w.map(e=>e.mag),Mc);if(r)bser.push({t:w[w.length-1].t,t0:w[0].t,...r});}
+  const bAll=_labB(C.map(e=>e.mag),Mc);
+  /* conteggi giornalieri degli eventi completi */
+  const cnt=new Float64Array(D+1);for(const e of C){const d=dayOf(e.t);if(d>=0&&d<=D)cnt[d]++;}
+  const P=new Float64Array(D+2);for(let d=0;d<=D;d++)P[d+1]=P[d]+cnt[d];
+  const sum=(a,b)=>P[Math.max(0,Math.min(D+1,b))]-P[Math.max(0,Math.min(D+1,a))];   /* giorni [a,b) */
+  /* b di riferimento: tutti gli eventi completi prima di un certo istante */
+  const sm=new Float64Array(C.length+1);for(let i=0;i<C.length;i++)sm[i+1]=sm[i]+C[i].mag;
+  const idxBefore=t=>{let lo=0,hi=C.length;while(lo<hi){const m=(lo+hi)>>1;if(C[m].t<t)lo=m+1;else hi=m;}return lo;};
+  const bRef=t=>{const n=idxBefore(t);if(n<100)return null;return Math.LOG10E/(sm[n]/n-(Mc-0.05));};
+  let bi=0;
+  const SIG=[
+    {id:'acc',name:'Accelerazione',desc:'negli ultimi 30 giorni almeno 6 eventi e più di 2,5 volte il ritmo dell\'anno prima',
+     on:d=>{const c30=sum(d-30,d),exp=sum(d-395,d-30)*30/365;return c30>=6&&c30>=2.5*Math.max(exp,0.5);}},
+    {id:'bdrop',name:'Calo del b-value',desc:'il b-value delle ultime scosse è sceso di almeno 0,2 (e oltre il suo errore) rispetto a quello di tutto il periodo precedente',
+     on:d=>{const tEnd=from+d*DAY;while(bi+1<bser.length&&bser[bi+1].t<tEnd)bi++;const w=bser[bi];
+       if(!w||w.t>=tEnd||tEnd-w.t>60*DAY||w.t-w.t0>365*DAY)return false;const r=bRef(w.t0);return r!=null&&w.b<r-Math.max(0.2,2*w.sd);}},
+    {id:'quiet',name:'Quiescenza',desc:'negli ultimi 60 giorni meno di un quarto degli eventi attesi dal ritmo dell\'anno prima (almeno 8 attesi)',
+     on:d=>{const c60=sum(d-60,d),exp=sum(d-425,d-60)*60/365;return exp>=8&&c60<=0.25*exp;}}
+  ];
+  const start=Math.min(D,425);
+  for(const s of SIG){
+    bi=0;const sig=new Uint8Array(D+1),alarm=new Uint8Array(D+1+LAB_W);
+    for(let d=start;d<=D;d++){if(s.on(d)){sig[d]=1;for(let k=d;k<d+LAB_W&&k<alarm.length;k++)alarm[k]=1;}}
+    s.sig=sig;s.alarm=alarm;s.now=D>=start?!!sig[D]:false;s.nowAlarm=!!alarm[D];
+  }
+  /* terremoti da "anticipare": M ≥ soglia, non preceduti da un altro M ≥ soglia nei 30 giorni prima */
+  const targets=[];let lastBig=-Infinity;
+  for(const e of evs){if(e.mag<Mt)continue;const d=dayOf(e.t);if(e.t-lastBig>=30*DAY&&d>=start&&d<=D)targets.push({...e,day:d});lastBig=e.t;}
+  const evalDays=Math.max(0,D-start+1);
+  for(const s of SIG){
+    let aDays=0;for(let d=start;d<=D;d++)if(s.alarm[d])aDays++;
+    s.tau=evalDays?aDays/evalDays:0;
+    s.hits=targets.filter(t=>s.alarm[t.day]).length;
+    let ep=0,falseEp=0;for(let d=start;d<=D;){if(!s.alarm[d]){d++;continue;}let e=d;while(e<=D&&s.alarm[e])e++;ep++;if(!targets.some(t=>t.day>=d&&t.day<e))falseEp++;d=e;}
+    s.episodes=ep;s.falseEp=falseEp;
+    s.rate=targets.length?s.hits/targets.length:0;s.gain=s.tau>0?s.rate/s.tau:0;
+  }
+  const c30=sum(D-29,D+1),norm=sum(D-394,D-29)*30/365;
+  return{c,R,from,to,D,Mt,minMag,Mc,mc1,mc2,evs,C,cum,cps,bser,bAll,SIG,targets,start,evalDays,c30,norm};
+}
+async function runLab(){
+  if(_labRunning)return;
+  const st=document.getElementById('labStatus'),btn=document.getElementById('labRunBtn'),prog=document.getElementById('labProg'),bar=document.getElementById('labProgBar');
+  if(!_labCenter){st.textContent='Scegli prima la località al centro.';st.className='status warn';document.getElementById('labCenterIn').focus();return;}
+  const yv=document.getElementById('labYears').value,minMag=+document.getElementById('labMinMag').value,Mt=+document.getElementById('labTarget').value;
+  const to=Date.now(),from=yv==='all'?Date.UTC(1985,0,1):to-(+yv)*365.25*864e5;
+  _labRunning=true;btn.disabled=true;prog.style.display='';bar.style.width='0%';st.className='status';
+  st.textContent='Scarico i terremoti INGV della zona…';
+  try{
+    const evs=await _labFetch(_labCenter,_labRadius,minMag,from,to,(d,t)=>{bar.style.width=(90*d/t).toFixed(0)+'%';st.textContent=`Scarico i terremoti INGV della zona… (${d} di ${t} anni)`;});
+    if(evs.length<40)throw new Error(`solo ${evs.length} eventi nella zona: prova un raggio più ampio, un periodo più lungo o una magnitudo più bassa`);
+    st.textContent='Analizzo…';
+    const R=labAnalyze(evs,_labCenter,_labRadius,from,to,Mt,minMag);
+    if(R.C.length<30)throw new Error('troppi pochi eventi sopra la soglia di completezza del catalogo');
+    _labLast=R;document.getElementById('labOut').hidden=false;
+    labRender(R);bar.style.width='100%';
+    st.textContent=`Fatto: ${evs.length.toLocaleString('it-IT')} eventi entro ${_labRadius} km da ${_labCenter.short}.`;st.className='status ok';
+  }catch(e){st.textContent='Errore: '+e.message;st.className='status err';console.error('runLab',e);}
+  finally{_labRunning=false;btn.disabled=false;setTimeout(()=>{prog.style.display='none';},600);}
+}
+const _labF=v=>String(v).replace('.',',');
+const _labDate=t=>new Date(t).toLocaleDateString('it-IT',{timeZone:'Europe/Rome',day:'numeric',month:'short',year:'numeric'});
+function labRender(R){
+  const yrs=(R.to-R.from)/(365.25*864e5);
+  document.getElementById('labTitle').textContent=`Entro ${R.R} km da ${R.c.short}`;
+  document.getElementById('labSub').textContent=`${_labDate(R.from)} – oggi · magnitudo da ${_labF(R.minMag.toFixed(1))}`;
+  const ratio=R.norm>0?R.c30/R.norm:null;
+  const mcNote=R.mc1&&R.mc2&&Math.abs(R.mc1-R.mc2)>=0.3?`<div class="lab-warn">Il catalogo è più completo nella seconda metà del periodo (soglia ${_labF(R.mc1.toFixed(1))} prima, ${_labF(R.mc2.toFixed(1))} dopo): per i conti si usa la più alta, ${_labF(R.Mc.toFixed(1))}.</div>`:'';
+  document.getElementById('labTiles').innerHTML=`
+    <div><b>${R.evs.length.toLocaleString('it-IT')}</b><span>eventi in ${yrs>=2?Math.round(yrs)+' anni':'1 anno'}</span></div>
+    <div><b>${_labF(R.Mc.toFixed(1))}</b><span>magnitudo da cui il catalogo è completo (${R.C.length.toLocaleString('it-IT')} eventi)</span></div>
+    <div><b>${R.bAll?_labF(R.bAll.b.toFixed(2)):'—'}</b><span>b-value della zona${R.bAll?' (± '+_labF(R.bAll.sd.toFixed(2))+')':''}</span></div>
+    <div><b>${ratio==null?'—':ratio<0.05?'≈ 0':'× '+_labF(ratio.toFixed(1))}</b><span>ritmo dell'ultimo mese rispetto al normale (${Math.round(R.c30)} eventi contro ${_labF(R.norm.toFixed(1))})</span></div>`+mcNote;
+  /* punti di svolta */
+  const cp=R.cps;
+  document.getElementById('labCP').innerHTML=cp.length?`<div class="stf-top-h">Punti di svolta del ritmo</div><ol class="lab-cp">`+cp.map(p=>{
+    const t=R.from+p.day*864e5,up=p.after>p.before,f=v=>v<1?_labF(v.toFixed(1)):Math.round(v);
+    return `<li><b>${_labDate(t)}</b>: il ritmo ${up?'sale':'scende'} da ${f(p.before)} a ${f(p.after)} eventi al mese${up&&p.after>p.before*4?' (sequenza o sciame)':''}</li>`;}).join('')+'</ol>':
+    '<p class="felt-note" style="margin:0">Nessun cambio di ritmo abbastanza netto da distinguersi dal caso.</p>';
+  /* nota b-value */
+  const last=R.bser[R.bser.length-1];
+  document.getElementById('labBNote').textContent=R.bser.length?`Ogni punto usa le ultime ${R.bser[0].n} scosse complete fino a quel momento. Ultimo valore: ${_labF(last.b.toFixed(2))} ± ${_labF(last.sd.toFixed(2))}. Attenzione: subito dopo una scossa forte il catalogo perde molti piccoli eventi, e il b-value può sembrare più basso di quello che è.`:'Troppi pochi eventi per seguire il b-value nel tempo.';
+  /* verifica */
+  const nT=R.targets.length;
+  document.getElementById('labVerSub').textContent=`Terremoti di magnitudo ${_labF(R.Mt.toFixed(1))} o più da "anticipare" nella zona: ${nT}${nT?' (contando solo il primo di ogni gruppo di 30 giorni)':''}. Verifica dal ${_labDate(R.from+R.start*864e5)}.`;
+  const pc=v=>Math.round(v*100)+'%';
+  document.getElementById('labVerify').innerHTML=R.SIG.map(s=>{
+    let verdict;
+    if(nT<3)verdict='Troppo pochi terremoti forti in questa zona per giudicarlo.';
+    else if(s.hits>=2&&s.gain>=2)verdict='In questa zona ha anticipato le scosse forti più del caso.';
+    else if(s.gain>1.2&&s.hits>=1)verdict='Poco meglio del caso: non basta per fidarsi.';
+    else verdict='Non ha fatto meglio del caso.';
+    return `<div class="lab-sig ${s.nowAlarm?'on':''}"><div class="lab-sig-h"><b>${s.name}</b><span class="lab-pill">${s.now?'acceso oggi':s.nowAlarm?'allerta in corso':'spento'}</span></div>
+      <p>${_esc(s.desc)}.</p>
+      <div class="lab-sig-g"><div><b>${nT?s.hits+' su '+nT:'—'}</b><span>scosse forti cadute in allerta</span></div>
+        <div><b>${pc(s.tau)}</b><span>del tempo in allerta</span></div>
+        <div><b>${s.tau>0&&nT?'× '+_labF(s.gain.toFixed(1)):'—'}</b><span>guadagno sul caso</span></div>
+        <div><b>${s.falseEp}${s.episodes?' su '+s.episodes:''}</b><span>allerte senza scossa forte</span></div></div>
+      <p class="lab-verdict">${verdict}</p></div>`;}).join('');
+  labDrawAll(R);
+}
+function labDrawAll(R){labDrawCum(R);labDrawB(R);labDrawMT(R);labDrawDT(R);labDrawSig(R);}
+const LAB_PAD={l:38,r:10,t:12,b:22};
+/* tela alla larghezza del contenuto del riquadro (senza i margini interni) */
+function _labCanvas(id,h){
+  const cv=document.getElementById(id),par=cv.parentElement,cs=getComputedStyle(par);
+  const w=Math.max(260,(par.clientWidth||320)-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)),dpr=window.devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return{ctx,w,h};
+}
+function _labAxisX(ctx,w,h,R,pad){
+  ctx.fillStyle='#5F574F';ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='center';
+  const span=R.to-R.from,yr=span>2.5*365*864e5;
+  for(let k=0;k<=4;k++){const t=R.from+span*k/4,x=pad.l+(w-pad.l-pad.r)*k/4;
+    ctx.fillText(new Date(t).toLocaleDateString('it-IT',yr?{year:'numeric'}:{month:'short',year:'2-digit'}),Math.min(w-pad.r-16,Math.max(pad.l+16,x)),h-6);}
+}
+function _labGridY(ctx,w,h,pad,vals,fmt,Y){
+  ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='right';
+  for(const v of vals){const y=Y(v);ctx.strokeStyle='#EFE8DC';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillStyle='#5F574F';ctx.fillText(fmt(v),pad.l-6,y+4);}
+}
+function labDrawCum(R){
+  const{ctx,w,h}=_labCanvas('labCum',230),pad=LAB_PAD,N=R.cum.length,Emax=R.cum.length?R.cum[N-1].e:1;
+  const X=t=>pad.l+(t-R.from)/(R.to-R.from)*(w-pad.l-pad.r),Y=v=>h-pad.b-v/Math.max(1,N)*(h-pad.t-pad.b);
+  _labGridY(ctx,w,h,pad,[0,Math.round(N/2),N],v=>v.toLocaleString('it-IT'),Y);
+  ctx.strokeStyle='#8A8075';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(X(R.from),Y(0));ctx.lineTo(X(R.to),Y(N));ctx.stroke();ctx.setLineDash([]);
+  let lastX=-99,row=0;
+  R.cps.forEach((p,i)=>{const x=X(R.from+p.day*864e5);ctx.strokeStyle='rgba(124,58,237,.55)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.setLineDash([]);
+    row=x-lastX<13?row+1:0;lastX=x;
+    ctx.fillStyle='#7C3AED';ctx.font='700 10px Inter,system-ui,sans-serif';ctx.textAlign='center';
+    const ty=pad.t+8+row*11;ctx.fillStyle='#FFFFFF';ctx.fillRect(x-5,ty-9,10,11);ctx.fillStyle='#7C3AED';ctx.fillText(String(i+1),x,ty);});
+  ctx.strokeStyle='#1C1917';ctx.lineWidth=1.4;ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(X(R.from),Y(0));
+  R.cum.forEach(p=>ctx.lineTo(X(p.t),Y(p.e/Emax*N)));ctx.lineTo(X(R.to),Y(N));ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#C2410C';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(X(R.from),Y(0));let prev=0;
+  R.cum.forEach(p=>{const x=X(p.t);ctx.lineTo(x,Y(prev));ctx.lineTo(x,Y(p.n));prev=p.n;});ctx.lineTo(X(R.to),Y(prev));ctx.stroke();ctx.lineWidth=1;
+  /* scosse da anticipare */
+  const big=R.evs.filter(e=>e.mag>=R.Mt);
+  for(const e of big){let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(R.cum[m].t<=e.t)lo=m+1;else hi=m;}
+    const x=X(e.t),y=Y(lo);ctx.fillStyle='#B42318';ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x-5,y-1);ctx.lineTo(x+5,y-1);ctx.closePath();ctx.fill();}
+  _labAxisX(ctx,w,h,R,pad);
+}
+function labDrawB(R){
+  const{ctx,w,h}=_labCanvas('labB',180),pad=LAB_PAD,S=R.bser;
+  if(!S.length){ctx.fillStyle='#5F574F';ctx.font='13px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Troppi pochi eventi',w/2,h/2);return;}
+  const lo=Math.min(0.5,...S.map(s=>s.b-s.sd)),hi=Math.max(1.5,...S.map(s=>s.b+s.sd));
+  const X=t=>pad.l+(t-R.from)/(R.to-R.from)*(w-pad.l-pad.r),Y=v=>h-pad.b-(v-lo)/(hi-lo)*(h-pad.t-pad.b);
+  const ticks=[];for(let v=Math.ceil(lo*5)/5;v<=hi+1e-9;v+=0.2)ticks.push(Math.round(v*10)/10);
+  _labGridY(ctx,w,h,pad,ticks.filter((_,i)=>i%2===0),v=>_labF(v.toFixed(1)),Y);
+  ctx.fillStyle='rgba(124,58,237,.14)';ctx.beginPath();S.forEach((s,i)=>{const x=X(s.t);i?ctx.lineTo(x,Y(s.b+s.sd)):ctx.moveTo(x,Y(s.b+s.sd));});
+  for(let i=S.length-1;i>=0;i--)ctx.lineTo(X(S[i].t),Y(S[i].b-S[i].sd));ctx.closePath();ctx.fill();
+  if(R.bAll){ctx.strokeStyle='#8A8075';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(pad.l,Y(R.bAll.b));ctx.lineTo(w-pad.r,Y(R.bAll.b));ctx.stroke();ctx.setLineDash([]);}
+  ctx.strokeStyle='#7C3AED';ctx.lineWidth=2;ctx.beginPath();S.forEach((s,i)=>{const x=X(s.t);i?ctx.lineTo(x,Y(s.b)):ctx.moveTo(x,Y(s.b));});ctx.stroke();ctx.lineWidth=1;
+  for(const e of R.evs)if(e.mag>=R.Mt){const x=X(e.t);ctx.fillStyle='#B42318';ctx.beginPath();ctx.moveTo(x,h-pad.b);ctx.lineTo(x-4,h-pad.b+6);ctx.lineTo(x+4,h-pad.b+6);ctx.closePath();ctx.fill();}
+  _labAxisX(ctx,w,h,R,pad);
+}
+function labDrawMT(R){
+  const{ctx,w,h}=_labCanvas('labMT',160),pad=LAB_PAD;
+  const lo=Math.floor(R.minMag),hi=Math.max(lo+2,Math.ceil(Math.max(...R.evs.map(e=>e.mag))+.2));
+  const X=t=>pad.l+(t-R.from)/(R.to-R.from)*(w-pad.l-pad.r),Y=v=>h-pad.b-(v-lo)/(hi-lo)*(h-pad.t-pad.b);
+  const ticks=[];for(let v=lo;v<=hi;v++)ticks.push(v);_labGridY(ctx,w,h,pad,ticks,v=>'M'+v,Y);
+  ctx.strokeStyle='#B42318';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(pad.l,Y(R.Mt));ctx.lineTo(w-pad.r,Y(R.Mt));ctx.stroke();ctx.setLineDash([]);
+  for(const e of R.evs){ctx.fillStyle=magCol(e.mag);ctx.globalAlpha=e.mag>=R.Mt?1:.6;ctx.beginPath();ctx.arc(X(e.t),Y(e.mag),Math.max(1.5,Math.min(6,(e.mag-lo+.6)*1.3)),0,7);ctx.fill();}
+  ctx.globalAlpha=1;_labAxisX(ctx,w,h,R,pad);
+}
+function labDrawDT(R){
+  const{ctx,w,h}=_labCanvas('labDT',190),pad=LAB_PAD;
+  const X=t=>pad.l+(t-R.from)/(R.to-R.from)*(w-pad.l-pad.r),Y=v=>pad.t+v/R.R*(h-pad.t-pad.b);
+  const ticks=[0,R.R/2,R.R];_labGridY(ctx,w,h,pad,ticks,v=>Math.round(v)+' km',Y);
+  const lo=Math.floor(R.minMag);
+  for(const e of R.evs){ctx.fillStyle=magCol(e.mag);ctx.globalAlpha=e.mag>=R.Mt?1:.55;ctx.beginPath();ctx.arc(X(e.t),Y(Math.min(e.d,R.R)),Math.max(1.5,Math.min(7,(e.mag-lo+.6)*1.4)),0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#5F574F';ctx.font='600 10.5px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('distanza da '+R.c.short,pad.l+4,pad.t+10);
+  _labAxisX(ctx,w,h,R,pad);
+}
+function labDrawSig(R){
+  const rows=R.SIG.length,{ctx,w,h}=_labCanvas('labSig',34+rows*28),pad={l:96,r:10,t:8,b:22};
+  const X=d=>pad.l+d/R.D*(w-pad.l-pad.r),rh=(h-pad.t-pad.b)/rows;
+  R.SIG.forEach((s,i)=>{const y=pad.t+i*rh;
+    ctx.fillStyle='#F5F1EA';ctx.fillRect(pad.l,y+4,w-pad.l-pad.r,rh-8);
+    ctx.fillStyle='rgba(124,58,237,.45)';for(let d=R.start;d<=R.D;){if(!s.alarm[d]){d++;continue;}let e=d;while(e<=R.D&&s.alarm[e])e++;ctx.fillRect(X(d),y+4,Math.max(1.5,X(e)-X(d)),rh-8);d=e;}
+    ctx.fillStyle='#1C1917';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='right';ctx.fillText(s.name,pad.l-8,y+rh/2+4);});
+  ctx.fillStyle='rgba(28,25,23,.06)';ctx.fillRect(pad.l,pad.t,X(R.start)-pad.l,h-pad.t-pad.b);
+  for(const t of R.targets){const x=X(t.day);ctx.strokeStyle='#B42318';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();}
+  ctx.lineWidth=1;_labAxisX(ctx,w,h,R,{l:pad.l,r:pad.r});
+}
 
 /* ================================================================
    SCIAMI SISMICI — clustering spazio-temporale lato client
