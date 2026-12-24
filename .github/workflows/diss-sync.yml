@@ -5,7 +5,7 @@ name: DISS sync
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 3 1 * *'   # una volta al mese
+    - cron: '47 5 1 * *'   # una volta al mese, due ore e mezza dopo NESTORE
   push:
     branches: ['claude/**']
     paths:
@@ -38,4 +38,10 @@ jobs:
           git add diss
           if git diff --cached --quiet; then echo "Nessuna novità dal DISS"; exit 0; fi
           git commit -m "Dati DISS aggiornati ($(date -u +%Y-%m-%d))"
-          git push
+          # se nel frattempo il ramo è cambiato, si riallinea e riprova
+          for i in 1 2 3; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          echo "Salvataggio non riuscito"; exit 1

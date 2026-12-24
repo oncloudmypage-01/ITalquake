@@ -7,7 +7,13 @@
       "**/.*",
       "**/node_modules/**",
       "functions/**",
+      "tests/**",
       "tools/**"
+    ],
+    "headers": [
+      { "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "/lib/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+      { "source": "/diss/pict/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
     ]
   },
   "functions": {

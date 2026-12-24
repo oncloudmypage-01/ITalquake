@@ -38,4 +38,10 @@ jobs:
           git add nestore/model_italia.json nestore/report_italia.md nestore/clusters_italia.json
           if git diff --cached --quiet; then echo "Nessun cambiamento"; exit 0; fi
           git commit -m "NESTORE: modello addestrato sul catalogo INGV"
-          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
+          # se nel frattempo il ramo è cambiato, si riallinea e riprova
+          for i in 1 2 3; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          echo "Salvataggio non riuscito"; exit 1

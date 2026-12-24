@@ -3,41 +3,32 @@
 const functions = require('firebase-functions');
 const admin     = require('firebase-admin');
 const https     = require('https');
+const L         = require('./logica');
 
 admin.initializeApp();
 
 const db        = admin.firestore();
 const messaging = admin.messaging();
+const now_      = () => admin.firestore.FieldValue.serverTimestamp();
 
 /* ── Costanti ── */
+const APP_URL        = 'https://italquake.firebaseapp.com/';
 const INGV_BASE      = 'https://webservices.ingv.it/fdsnws/event/1/query';
-const WINDOW_MINUTES = 6;   // finestra di lookback in minuti
-const MAX_EVENT_AGE  = 24;  // ore: dopo queste ore puliamo sentEvents
+const INGV_STIMA     = 'https://terremoti.ingv.it/ws/string_for_auto_hypocenter/query';
+/* L'INGV pubblica la localizzazione rivista anche mezz'ora dopo la scossa: con una finestra
+   di pochi minuti le notifiche non partivano quasi mai. Chi è già stato avvisato non lo è di nuovo. */
+const WINDOW_MINUTES = 120;
+const MAX_EVENT_AGE  = 24;  // ore: dopo queste ore puliamo gli invii registrati
 
-/* ── Utilità geografica ── */
-function haverDist(la1, lo1, la2, lo2) {
-  const R = 6371, r = Math.PI / 180;
-  const dlat = (la2 - la1) * r;
-  const dlon  = (lo2 - lo1) * r;
-  const a = Math.sin(dlat / 2) ** 2 +
-            Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(dlon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-/* Estrae il codice provincia a 2 lettere dalla stringa INGV, es. "(BN)" */
-function extractProv(place) {
-  const m = place && place.match(/\(([A-Z]{2})\)\s*$/);
-  return m ? m[1] : null;
-}
-
-/* ── HTTP helper ── */
 function fetchText(url) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, res => {
       let data = '';
+      res.setEncoding('utf8');
       res.on('data', chunk => { data += chunk; });
       res.on('end', () => {
         if (res.statusCode === 200) resolve(data);
+        else if (res.statusCode === 204) resolve('');   /* nessun evento nel periodo */
         else reject(new Error('HTTP ' + res.statusCode));
       });
     });
@@ -46,350 +37,281 @@ function fetchText(url) {
   });
 }
 
-/* ── Parser formato text INGV ── */
-function parseEqText(text) {
-  return text.trim().split(/\r?\n/)
-    .filter(l => l && !l.startsWith('#'))
-    .map(line => {
-      const p = line.split('|');
-      if (p.length < 12) return null;
-      const depth = parseFloat(p[4]);
-      const mag   = parseFloat(p[10]);
-      const lat   = parseFloat(p[2]);
-      const lon   = parseFloat(p[3]);
-      if (isNaN(lat) || isNaN(lon) || isNaN(mag)) return null;
-      const rawTime = p[1].trim();
-      const time    = rawTime.endsWith('Z') ? rawTime : rawTime + 'Z';
-      return {
-        id:      p[0].trim(),
-        time,
-        lat,
-        lon,
-        depth:   isNaN(depth) ? 0 : depth,
-        magType: p[9].trim(),
-        mag,
-        place:   p[12] ? p[12].trim() : 'N/D'
-      };
-    })
-    .filter(Boolean);
+async function activeUsers() {
+  const snap = await db.collection('users').where('notifEnabled', '==', true).get();
+  return snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => u.fcmToken);
 }
 
-/* ── Logica di matching utente ↔ evento ── */
-/* Intensità attesa (scala Mercalli) a casa dell'utente: Allen, Wald e Worden (2012),
-   distanza ipocentrale. Stessa formula usata nell'app. */
-function feltIntensity(mag, depthKm, distKm) {
-  const R = Math.hypot(distKm, Math.max(depthKm, 1));
-  const Rm = -0.209 + 2.042 * Math.exp(mag - 5);
-  let I = 2.085 + 1.428 * mag - 1.402 * Math.log(Math.sqrt(R * R + Rm * Rm));
-  if (R > 50) I += 0.078 * Math.log(R / 50);
-  return Math.max(1, Math.min(12, I));
+/* Stato del servizio, mostrato nella sezione Notifiche dell'app */
+function saveStatus(data) {
+  return db.collection('system').doc('notifiche').set(data, { merge: true })
+    .catch(e => console.error('Stato non salvato:', e.message));
 }
 
-function userMatchesEvent(user, ev) {
-  /* "Avvisami quando lo sento a casa mia": vale anche sotto la magnitudo minima */
-  const felt = typeof user.feltLevel === 'number' ? user.feltLevel : 0;
-  if (felt > 0 && user.userLat != null && user.userLon != null) {
-    const I = feltIntensity(ev.mag, ev.depth, haverDist(user.userLat, user.userLon, ev.lat, ev.lon));
-    if (I >= felt - 0.5) return true;
+const BAD_TOKEN = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
+
+/* Manda un messaggio a testa. Restituisce gli utenti "sistemati": avvisati, oppure con un
+   token non più valido (che viene tolto). Gli altri si riprovano al giro dopo. */
+async function sendTo(list) {
+  const done = []; let ok = 0, lastError = null;
+  for (let i = 0; i < list.length; i += 500) {
+    const chunk = list.slice(i, i + 500);
+    let res;
+    /* se un gruppo non parte, chi è già stato avvisato resta comunque registrato */
+    try { res = await messaging.sendEach(chunk.map(({ user, title, body, url, tag }) => ({
+      token: user.fcmToken,
+      notification: { title, body },
+      data: { url },
+      webpush: { notification: { icon: '/icon-192.png', tag }, fcmOptions: { link: url } }
+    }))); } catch (e) { lastError = e.code || e.message; continue; }
+    await Promise.all(res.responses.map(async (r, k) => {
+      const { user } = chunk[k];
+      if (r.success) { ok++; done.push(user.uid); return; }
+      const code = r.error && r.error.code;
+      lastError = code || 'errore sconosciuto';
+      if (BAD_TOKEN.includes(code)) {
+        done.push(user.uid);
+        await db.collection('users').doc(user.uid).update({ fcmToken: null }).catch(() => {});
+      }
+    }));
   }
-  const minMag = typeof user.minMag === 'number' ? user.minMag : 3;
-  if (ev.mag < minMag) return false;
-
-  if (user.province) {
-    const ep = extractProv(ev.place);
-    if (!ep || ep !== user.province) return false;
-  }
-
-  const maxDist = typeof user.maxDist === 'number' ? user.maxDist : 0;
-  if (maxDist > 0 && user.userLat != null && user.userLon != null) {
-    /* Applica il filtro distanza solo se abbiamo la posizione dell'utente.
-       Se manca (GPS mai salvato), saltiamo il filtro e notifichiamo comunque:
-       meglio una notifica di troppo che nessuna notifica. */
-    const d = haverDist(user.userLat, user.userLon, ev.lat, ev.lon);
-    if (d > maxDist) return false;
-  }
-
-  const maxDepth = typeof user.maxDepth === 'number' ? user.maxDepth : 0;
-  if (maxDepth > 0 && ev.depth > maxDepth) return false;
-
-  return true;
+  console.log(`Invio: ${ok} riusciti su ${list.length}${lastError ? ' (' + lastError + ')' : ''}`);
+  return { done, ok, lastError };
 }
 
-/* ── Funzione principale: eseguita ogni 2 minuti da Cloud Scheduler ── */
+/* Un giro alla volta: Google può avviare due volte la stessa funzione, e due giri insieme
+   manderebbero la stessa notifica due volte. Il permesso scade da solo se il giro si blocca. */
+async function unoAllaVolta(nome, lavoro) {
+  const ref = db.collection('system').doc('giro_' + nome);
+  const mio = await db.runTransaction(async t => {
+    const d = (await t.get(ref)).data();
+    if (d && d.until > Date.now()) return false;
+    t.set(ref, { until: Date.now() + 70000 });    /* le funzioni durano al massimo 60 secondi */
+    return true;
+  });
+  if (!mio) { console.log('Giro già in corso:', nome); return null; }
+  try { return await lavoro(); }
+  finally { await ref.set({ until: 0 }).catch(() => {}); }
+}
+
+/* Esito di tutto il giro: un invio riuscito non nasconde quello fallito */
+function saveEsito(ultimo, errore) {
+  if (!ultimo && !errore) return null;
+  return saveStatus({
+    ...(ultimo ? { lastSentAt: now_(), lastSentText: ultimo } : {}),
+    ...(errore ? { sendErrorAt: now_(), sendError: errore } : { sendError: null })
+  });
+}
+
+async function cleanOld(col) {
+  const cutoff = new Date(Date.now() - MAX_EVENT_AGE * 3600 * 1000);
+  const old = await db.collection(col).where('sentAt', '<', cutoff).limit(200).get();
+  if (old.empty) return;
+  const batch = db.batch();
+  old.docs.forEach(d => batch.delete(d.ref));
+  await batch.commit();
+}
+
+/* ================================================================
+   TERREMOTI LOCALIZZATI — ogni 2 minuti
+================================================================ */
 exports.sendEarthquakeNotifications = functions.pubsub
   .schedule('every 2 minutes')
-  .onRun(async () => {
-    const now   = new Date();
-    const start = new Date(now - WINDOW_MINUTES * 60 * 1000);
-    const fmt   = d => d.toISOString().slice(0, 19);
-
-    /* 1. Recupera eventi recenti da INGV (solo Italia) */
-    const url =
-      `${INGV_BASE}?format=text` +
-      `&starttime=${fmt(start)}&endtime=${fmt(now)}` +
-      `&orderby=time&minmagnitude=0` +
-      `&minlat=33&maxlat=49&minlon=4&maxlon=21&limit=100`;
+  .onRun(() => unoAllaVolta('terremoti', async () => {
+    const now = new Date();
+    const fmt = d => d.toISOString().slice(0, 19);
+    const url = `${INGV_BASE}?format=text&starttime=${fmt(new Date(now - WINDOW_MINUTES * 60000))}&endtime=${fmt(now)}` +
+      '&orderby=time&minmagnitude=0&minlat=33&maxlat=49&minlon=4&maxlon=21&limit=1000';
 
     let events;
     try {
-      const text = await fetchText(url);
-      events = parseEqText(text);
+      events = L.parseEqText(await fetchText(url));
     } catch (e) {
       console.error('Errore INGV fetch:', e.message);
+      await saveStatus({ quakeErrorAt: now_(), quakeError: e.message });
       return null;
     }
+    await saveStatus({ quakeOkAt: now_(), quakeCount: events.length });
+    if (!events.length) return null;
 
-    if (!events.length) {
-      console.log('Nessun evento nel periodo.');
-      return null;
+    const users = await activeUsers();
+    if (!users.length) return null;
+
+    /* stime provvisorie già mandate: la notifica rivista le sostituisce (stesso "tag") */
+    const stimeSnap = await db.collection('stimeInviate')
+      .where('otMs', '>=', now.getTime() - (WINDOW_MINUTES + 5) * 60000).get();
+    const stime = stimeSnap.docs.map(d => ({ key: d.id, ...d.data() }));
+
+    const todo = [];
+    for (const ev of events) {
+      const st = L.matchStima(ev, stime);
+      const had = new Set(st ? st.uids || [] : []);
+      /* chi ha ricevuto la stima riceve sempre anche il dato rivisto */
+      const to = users.filter(u => had.has(u.uid) || L.userMatchesEvent(u, ev));
+      if (to.length) todo.push({ ev, st, had, to });
     }
+    if (!todo.length) return null;
 
-    /* 2. Filtra gli eventi già notificati (solo lettura — scriviamo DOPO l'invio) */
-    const sentRef   = db.collection('sentEvents');
-    const snapshots = await Promise.all(events.map(ev => sentRef.doc(ev.id).get()));
-    const newEvents = events.filter((_, i) => !snapshots[i].exists);
+    /* si leggono solo gli eventi che interessano a qualcuno */
+    const sentRef = db.collection('sentEvents');
+    const sent = await db.getAll(...todo.map(t => sentRef.doc(t.ev.id)));
 
-    if (!newEvents.length) {
-      console.log('Tutti gli eventi già notificati.');
-      return null;
-    }
-    console.log(`Nuovi eventi da valutare: ${newEvents.map(e => `${e.id} M${e.mag}`).join(', ')}`);
-
-    /* 3. Recupera utenti con notifiche abilitate */
-    const usersSnap = await db.collection('users')
-      .where('notifEnabled', '==', true)
-      .get();
-
-    const users = usersSnap.empty ? [] : usersSnap.docs
-      .map(d => ({ uid: d.id, ...d.data() }))
-      .filter(u => u.fcmToken);
-
-    if (!users.length) {
-      console.log('Nessun utente con token FCM registrato — gli eventi saranno rivalutati al prossimo ciclo.');
-      return null;
-    }
-
-    /* 4. Per ogni evento, invia ai token degli utenti che corrispondono ai criteri.
-       Scrive su sentEvents SOLO DOPO aver trovato almeno un utente abbinato,
-       così se non ci sono utenti l'evento viene rivalutato al ciclo successivo. */
-    const sendPromises = [];
-
-    for (const ev of newEvents) {
-      const matchingUsers  = users.filter(u => userMatchesEvent(u, ev));
-      const matchingTokens = matchingUsers.map(u => u.fcmToken);
-
-      if (!matchingTokens.length) {
-        console.log(`Evento ${ev.id}: nessun utente corrisponde ai criteri.`);
-        continue;
-      }
-
-      /* Segna subito l'evento come processato per evitare invii doppi */
-      await sentRef.doc(ev.id).set({
-        sentAt: admin.firestore.FieldValue.serverTimestamp(),
-        mag:    ev.mag,
-        place:  ev.place
-      });
-      console.log(`Evento ${ev.id} M${ev.mag.toFixed(1)}: invio a ${matchingTokens.length} utente/i.`);
-
-      const title = `🔴 Terremoto M${ev.mag.toFixed(1)}`;
-      const body  = `${ev.place}\n${ev.time.replace('T', ' ').slice(0, 19)} UTC · ${ev.depth.toFixed(0)} km`;
-
-      /* FCM supporta max 500 token per chiamata */
-      for (let i = 0; i < matchingTokens.length; i += 500) {
-        const chunk = matchingTokens.slice(i, i + 500);
-        sendPromises.push(
-          messaging.sendEachForMulticast({
-            tokens: chunk,
-            notification: { title, body },
-            data: {
-              eventId: ev.id,
-              url:     'https://italquake.firebaseapp.com/'
-            },
-            webpush: {
-              notification: { icon: '/icon-192.png', tag: ev.id },
-              fcmOptions:   { link: 'https://italquake.firebaseapp.com/' }
-            }
-          }).then(res => {
-            console.log(`  ✅ OK: ${res.successCount}  ❌ Fail: ${res.failureCount}`);
-            /* Rimuovi i token non più validi da Firestore */
-            const cleanups = [];
-            res.responses.forEach((r, idx) => {
-              if (!r.success) {
-                const code = r.error && r.error.code;
-                if (
-                  code === 'messaging/registration-token-not-registered' ||
-                  code === 'messaging/invalid-registration-token'
-                ) {
-                  const badToken = chunk[idx];
-                  cleanups.push(
-                    db.collection('users')
-                      .where('fcmToken', '==', badToken)
-                      .get()
-                      .then(s => Promise.all(s.docs.map(d => d.ref.update({ fcmToken: null }))))
-                      .catch(() => {})
-                  );
-                }
-              }
-            });
-            return Promise.all(cleanups);
-          })
-        );
+    let ultimo = null, errore = null;
+    /* dal più vecchio al più recente, così l'ultimo arrivato resta in cima */
+    for (let i = todo.length - 1; i >= 0; i--) {
+      const { ev, st, had, to } = todo[i];
+      const prev = sent[i].exists ? sent[i].data() : null;
+      if (prev && !Array.isArray(prev.uids)) continue;    /* registrato dalla versione precedente */
+      const already = new Set(prev ? prev.uids : []);
+      const list = to.filter(u => !already.has(u.uid)).map(user => ({
+        user, ...L.testoTerremoto(ev, user, had.has(user.uid)),
+        url: `${APP_URL}#evento@${encodeURIComponent(ev.id)}`,
+        tag: had.has(user.uid) ? 'stima_' + st.key : 'ev_' + ev.id
+      }));
+      if (!list.length) continue;
+      try {
+        const r = await sendTo(list);
+        if (r.done.length) {
+          await sentRef.doc(ev.id).set({
+            sentAt: now_(), otMs: Date.parse(ev.time), lat: ev.lat, lon: ev.lon, mag: ev.mag, place: ev.place, uids: admin.firestore.FieldValue.arrayUnion(...r.done)
+          }, { merge: true });
+        }
+        if (r.ok) ultimo = `M${ev.mag.toFixed(1)} · ${ev.place}`;
+        if (r.lastError) errore = r.lastError;
+      } catch (e) {
+        console.error(`Invio non riuscito per ${ev.id}:`, e.message);
+        errore = e.message;
       }
     }
+    await saveEsito(ultimo, errore);
 
-    await Promise.all(sendPromises);
-
-    /* 5. Pulizia: rimuovi sentEvents più vecchi di MAX_EVENT_AGE ore */
-    const cutoff = new Date(now - MAX_EVENT_AGE * 3600 * 1000);
-    const oldSnap = await sentRef
-      .where('sentAt', '<', cutoff)
-      .limit(200)
-      .get();
-
-    if (!oldSnap.empty) {
-      const batch = db.batch();
-      oldSnap.docs.forEach(d => batch.delete(d.ref));
-      await batch.commit();
-      console.log(`Puliti ${oldSnap.size} sentEvents scaduti.`);
-    }
-
+    await cleanOld('sentEvents');
     return null;
-  });
+  }));
 
 /* ================================================================
    STIMA PROVVISORIA — dicitura pubblicata DA INGV, non calcolata da noi.
-   È la stessa che terremoti.ingv.it mostra in cima alla lista nei primi
-   minuti dopo un terremoto: la pagina la legge ogni 30 s dal servizio
-   JSON qui sotto. Il servizio non ha CORS, quindi lo leggiamo lato server
-   e lo esponiamo alla webapp (endpoint HTTP) e come notifica push.
-   Risposta: {"data":[{ot, mag_min, mag_max, time_it, date_it, region, tid}]}
+   È la stessa che terremoti.ingv.it mostra in cima alla lista nei primi minuti
+   dopo un terremoto. Il servizio non ha CORS, quindi lo leggiamo qui e lo
+   esponiamo alla webapp (endpoint HTTP) e come notifica push.
 ================================================================ */
-const INGV_STIMA = 'https://terremoti.ingv.it/ws/string_for_auto_hypocenter/query';
-
-/* Istante della scossa dalla data e ora ITALIANE pubblicate dall'INGV (date_it,
-   time_it), con ora solare/legale; se mancano, da "ot" letto come UTC. */
-function romeOffsetMin(ms) {
-  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const p = {}; f.formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
-  return Math.round((Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - ms) / 60000);
-}
-function provMsIt(it) {
-  const d = /(\d{1,4})[-\/.](\d{1,2})[-\/.](\d{1,4})/.exec(String((it && it.date_it) || ''));
-  const t = /(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(String((it && it.time_it) || ''));
-  if (d && t) {
-    let y = +d[1], mo = +d[2], dd = +d[3];
-    if (d[1].length <= 2) { y = +d[3]; dd = +d[1]; }
-    const guess = Date.UTC(y, mo - 1, dd, +t[1], +t[2], +(t[3] || 0));
-    let ms = guess - romeOffsetMin(guess) * 60000;
-    ms = guess - romeOffsetMin(ms) * 60000;
-    if (!isNaN(ms)) return ms;
-  }
-  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(String((it && it.ot) || ''));
-  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : NaN;
-}
-
-function parseStimaProvvisoria(json) {
-  let d;
-  try { d = JSON.parse(json); } catch (e) { return { active: false, items: [] }; }
-  const items = (d && Array.isArray(d.data) ? d.data : []).map(it => ({
-    ot: it.ot || null, mag_min: it.mag_min ?? null, mag_max: it.mag_max ?? null,
-    time_it: it.time_it || null, date_it: it.date_it || null, region: it.region || null, tid: it.tid || null
-  }));
-  if (!items.length) return { active: false, items: [] };
-  const f = items[0];
-  return {
-    active: true,
-    items,
-    prov: f.region,
-    mag: f.mag_min != null && f.mag_max != null ? `${f.mag_min}–${f.mag_max}` : null,
-    ora: f.time_it,
-    raw: [f.ot, f.mag_min, f.mag_max, f.region].join('|')
-  };
-}
-
-/* Eseguita ogni 2 minuti: legge la home INGV e, se compare per la prima
-   volta un nuovo avviso "stima provvisoria", notifica gli utenti abilitati. */
 exports.checkStimaProvvisoria = functions.pubsub
   .schedule('every 2 minutes')
-  .onRun(async () => {
-    const statusRef = db.collection('system').doc('stimaProvvisoria');
-
+  .onRun(() => unoAllaVolta('stima', async () => {
     let result;
     try {
-      const json = await fetchText(INGV_STIMA);
-      result = parseStimaProvvisoria(json);
+      result = L.parseStimaProvvisoria(await fetchText(INGV_STIMA));
     } catch (e) {
       console.error('Errore lettura stima provvisoria INGV:', e.message);
+      await saveStatus({ stimaErrorAt: now_(), stimaError: e.message });
       return null;
     }
+    await db.collection('system').doc('stimaProvvisoria').set({ ...result, updatedAt: now_() });
+    await saveStatus({ stimaOkAt: now_() });
+    if (!result.active) return null;
 
-    const prev = await statusRef.get();
-    const prevRaw = prev.exists ? prev.data().raw : null;
-    const isNew = result.active && result.raw !== prevRaw;
+    const col = db.collection('stimeInviate');
+    let users = null, ultimo = null, errore = null;
+    for (const it of result.items) {
+      const key = L.stimaKey(it), ref = col.doc(key);
+      const prev = await ref.get();
+      const already = new Set(prev.exists ? prev.data().uids || [] : []);
+      users = users || await activeUsers();
+      const otMs = L.provMsIt(it);
+      let to = users.filter(u => !already.has(u.uid) && L.userMatchesStima(u, it));
+      if (to.length && !isNaN(otMs)) {
+        /* chi ha già ricevuto il dato rivisto non ha più bisogno della stima */
+        const visti = await db.collection('sentEvents').where('otMs', '>=', otMs - 90000).get();
+        for (const d of visti.docs.map(x => x.data())) {
+          if (!L.matchStima({ time: new Date(d.otMs).toISOString(), lat: d.lat, lon: d.lon }, [{ otMs, region: it.region }])) continue;
+          to = to.filter(u => !(d.uids || []).includes(u.uid));
+        }
+      }
+      if (!to.length) continue;
 
-    await statusRef.set({
-      ...result,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    if (!isNew) return null;
-    console.log('Nuova STIMA PROVVISORIA pubblicata da INGV:', result.raw);
-
-    const usersSnap = await db.collection('users')
-      .where('notifEnabled', '==', true)
-      .get();
-    const tokens = usersSnap.empty ? [] : usersSnap.docs
-      .map(d => d.data().fcmToken)
-      .filter(Boolean);
-    if (!tokens.length) return null;
-
-    /* il tocco apre la diretta di GlobalQuake Italia al momento della scossa */
-    const otMs = provMsIt(result.items[0]);
-    const monUrl = 'https://italquake.firebaseapp.com/#monitor' + (isNaN(otMs) ? '' : '@' + otMs);
-    const title = '⚠️ Stima provvisoria INGV';
-    const body  = `Magnitudo tra ${result.items[0].mag_min} e ${result.items[0].mag_max} · ${result.prov}${result.ora ? ' · ore ' + result.ora : ''}\nDato automatico INGV, non ancora rivisto. Tocca per vederlo su GlobalQuake Italia.`;
-
-    for (let i = 0; i < tokens.length; i += 500) {
-      const chunk = tokens.slice(i, i + 500);
+      /* il tocco apre la diretta di GlobalQuake Italia al momento della scossa */
+      const url = `${APP_URL}#monitor${isNaN(otMs) ? '' : '@' + otMs}`;
       try {
-        const res = await messaging.sendEachForMulticast({
-          tokens: chunk,
-          notification: { title, body },
-          data: { url: monUrl, section: 'monitor' },
-          webpush: {
-            notification: { icon: '/icon-192.png', tag: 'stima_prov_' + Date.now() },
-            /* il tocco apre la diretta di GlobalQuake Italia per confrontarla con la stima */
-            fcmOptions:   { link: monUrl }
-          }
-        });
-        console.log(`  ✅ OK: ${res.successCount}  ❌ Fail: ${res.failureCount}`);
+        const r = await sendTo(to.map(user => ({ user, ...L.testoStima(it), url, tag: 'stima_' + key })));
+        if (r.done.length) {
+          await ref.set({
+            sentAt: now_(), otMs: isNaN(otMs) ? Date.now() : otMs, region: it.region || null,
+            uids: admin.firestore.FieldValue.arrayUnion(...r.done)
+          }, { merge: true });
+        }
+        if (r.ok) ultimo = `Stima provvisoria · ${it.region || 'zona non indicata'}`;
+        if (r.lastError) errore = r.lastError;
       } catch (e) {
-        console.error('Errore invio notifica stima provvisoria:', e.message);
+        console.error('Errore invio stima provvisoria:', e.message);
+        errore = e.message;
       }
     }
-
+    await saveEsito(ultimo, errore);
+    await cleanOld('stimeInviate');
     return null;
-  });
+  }));
 
-/* Endpoint pubblico letto dalla webapp: restituisce l'ultimo stato noto
-   (scritto dalla funzione schedulata sopra) come JSON, con CORS aperto
-   perché è un nostro endpoint, non quello di INGV. */
+const iso = t => (t && t.toDate ? t.toDate().toISOString() : null);
+
+/* Ultimo stato noto della stima provvisoria, con CORS aperto perché è un nostro endpoint */
 exports.getStimaProvvisoria = functions.https.onRequest(async (req, res) => {
   res.set('Access-Control-Allow-Origin', '*');
   try {
     const doc = await db.collection('system').doc('stimaProvvisoria').get();
-    if (!doc.exists) return res.json({ active: false });
-    const data = doc.data();
-    res.json({
-      active: !!data.active,
-      items:  data.items || [],
-      prov:   data.prov || null,
-      mag:    data.mag || null,
-      ora:    data.ora || null,
-      raw:    data.raw || null,
-      updatedAt: data.updatedAt ? data.updatedAt.toDate().toISOString() : null
+    if (!doc.exists) return res.json({ active: false, items: [] });
+    const d = doc.data();
+    return res.json({
+      active: !!d.active, items: d.items || [], prov: d.prov || null, mag: d.mag || null,
+      ora: d.ora || null, raw: d.raw || null, updatedAt: iso(d.updatedAt)
     });
   } catch (e) {
-    res.status(500).json({ active: false, error: e.message });
+    return res.status(500).json({ active: false, error: e.message });
+  }
+});
+
+/* ================================================================
+   STATO E PROVA DELLE NOTIFICHE — usato dalla sezione Notifiche.
+   GET: ultimo controllo e ultimo invio. POST (con l'accesso fatto): manda una
+   notifica di prova solo al dispositivo di chi la chiede.
+================================================================ */
+exports.statoNotifiche = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') {
+    res.set('Access-Control-Allow-Methods', 'GET, POST');
+    res.set('Access-Control-Allow-Headers', 'Authorization');
+    return res.status(204).send('');
+  }
+  try {
+    if (req.method === 'GET') {
+      const d = (await db.collection('system').doc('notifiche').get()).data() || {};
+      return res.json({
+        quakeOkAt: iso(d.quakeOkAt), quakeErrorAt: iso(d.quakeErrorAt), quakeError: d.quakeError || null,
+        stimaOkAt: iso(d.stimaOkAt), lastSentAt: iso(d.lastSentAt), lastSentText: d.lastSentText || null,
+        sendErrorAt: iso(d.sendErrorAt), sendError: d.sendError || null
+      });
+    }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'metodo non previsto' });
+
+    const m = /^Bearer (.+)$/.exec(req.get('Authorization') || '');
+    let uid;
+    try { uid = (await admin.auth().verifyIdToken(m ? m[1] : '')).uid; }
+    catch (e) { return res.status(401).json({ error: 'Devi prima accedere con Google.' }); }
+
+    const ref = db.collection('users').doc(uid);
+    const user = (await ref.get()).data();
+    if (!user || !user.fcmToken) return res.status(400).json({ error: 'Questo account non ha ancora un dispositivo registrato: attiva le notifiche con app chiusa.' });
+    if (user.lastTestAt && Date.now() - user.lastTestAt.toMillis() < 15000) return res.status(429).json({ error: 'Aspetta qualche secondo prima di riprovare.' });
+    await ref.update({ lastTestAt: now_() });
+    const r = await sendTo([{
+      user: { uid, ...user }, title: 'Prova di ITalquake',
+      body: 'Se leggi questo messaggio, le notifiche funzionano.', url: APP_URL + '#notifiche', tag: 'prova'
+    }]);
+    if (r.ok) return res.json({ ok: true });
+    return res.status(502).json({ error: BAD_TOKEN.includes(r.lastError)
+      ? 'La registrazione del dispositivo è scaduta: spegni e riaccendi le notifiche con app chiusa.'
+      : 'Invio non riuscito: ' + r.lastError });
+  } catch (e) {
+    console.error('statoNotifiche:', e.message);
+    return res.status(500).json({ error: 'Errore del server, riprova tra poco.' });
   }
 });

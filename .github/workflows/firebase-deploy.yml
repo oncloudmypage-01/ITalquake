@@ -3,18 +3,45 @@ name: Deploy to Firebase Hosting
 on:
   push:
     branches: [main]
+  # I salvataggi fatti dai workflow mensili non fanno partire "push":
+  # senza questa parte i dati nuovi restavano nel repository senza andare online.
+  workflow_run:
+    workflows: ['Addestramento NESTORE', 'DISS sync']
+    types: [completed]
+    branches: [main]
 
 jobs:
-  deploy:
+  controlli:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prove automatiche
+        run: node --test "tests/*.test.js"
+
+  deploy:
+    needs: controlli
+    runs-on: ubuntu-latest
+    concurrency:
+      group: firebase-hosting
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
       - run: npm install -g firebase-tools
       - run: firebase deploy --only hosting --token "${{ secrets.FIREBASE_TOKEN }}" --non-interactive
 
   # Le funzioni del server (notifiche push terremoti e stima provvisoria) vengono
   # pubblicate solo quando cambia la cartella functions/: niente più comando a mano.
   functions:
+    needs: controlli
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

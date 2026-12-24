@@ -11,12 +11,15 @@ ITalquake è una web app (PWA) sui terremoti in Italia. La usa solo il proprieta
 ## Com'è fatto il progetto
 
 - `index.html`: tutta l'app in un solo file (HTML, CSS e JavaScript insieme). Usa Leaflet 1.9.4 per le mappe e Firebase compat.
+- `esplora.js` e `esplora.css`: sezioni La settimana, È normale?, Onde in viaggio, Ascolta, Sottosuolo, Rivivi una sequenza e Pagella, più l'elenco unico (`ESP_MENU`) da cui nascono la griglia Strumenti e il menu laterale. Una funzione nuova va qui, in una sezione sua, non dentro quelle esistenti.
+- `miniseed.js`: lettura dei tracciati INGV (miniSEED). È provato su registrazioni vere in `tests/dati/`: non modificarlo senza rifare quei controlli.
+- `lib/`: copie locali di Leaflet, Firebase e font Inter, così l'app parte anche senza rete. La cartella ha il numero di versione nel nome: per aggiornare una libreria si crea una cartella nuova.
 - `sw.js`: service worker, strategia network-first. **A ogni modifica dell'app aumenta di uno il numero di `CACHE`** (es. `italquake-v53` → `italquake-v54`), altrimenti il telefono continua a mostrare la versione vecchia.
-- `functions/index.js`: Firebase Functions (notifiche push dei terremoti, stima provvisoria).
+- `functions/index.js`: Firebase Functions (notifiche push dei terremoti, stima provvisoria, `statoNotifiche` per lo stato e la prova). Le regole su chi avvisare e con che testo sono in `functions/logica.js`.
 - `nestore/`: porting in JavaScript di NESTORE (licenza GPLv3, vedi `LICENSE` e `NOTICE.md`). Il modello `model_italia.json` viene riaddestrato da `tools/nestore_train.mjs`.
 - `diss/`, `cpti.json`, `comuni.json`, `sorgenti.json`: dati statici (sorgenti sismogeniche DISS, catalogo storico, comuni).
 - `.github/workflows/`:
-  - `firebase-deploy.yml`: pubblica il sito (e le functions, se cambiano) a ogni push su `main`.
+  - `firebase-deploy.yml`: prima esegue i controlli in `tests/`, poi pubblica il sito (e le functions, se cambiano) a ogni push su `main`. Parte anche quando gli altri due aggiornano i dati.
   - `nestore-train.yml`: riaddestra NESTORE una volta al mese e committa il modello.
   - `diss-sync.yml`: aggiorna i dati DISS una volta al mese.
 - `firebase.json` pubblica tutta la cartella principale: un file nuovo che non deve finire online (note, script, dati di prova) va aggiunto alla lista `ignore`.
@@ -45,6 +48,7 @@ Font Inter, angoli arrotondati (schede 18 px, bottoni 10–14 px), niente gradie
 
 - Avvia un server locale nella cartella del progetto: `python3 -m http.server 8000`, poi apri `http://localhost:8000`.
 - Per i controlli automatici va bene Playwright con Chromium, in formato telefono (es. iPhone 14 Pro Max).
+- Controlli veloci: `node --test "tests/*.test.js"`. Se si aggiunge un file indispensabile all'app va messo anche in `PRECACHE` dentro `sw.js`.
 - Prima di dire che una cosa funziona, provala. Se non è stato possibile provarla con i dati veri, dillo.
 
 ## Git e pubblicazione
