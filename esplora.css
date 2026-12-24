@@ -47,6 +47,14 @@
 .asc-n{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .asc-n b{font-size:15px;}
 .asc-n span{font-size:12.5px;color:#5F574F;}
+/* riconosci le scosse */
+.cer-due{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+.cer-vic{margin-top:8px;}
+.cer-leg{padding-top:10px;}
+#sectionCerca [hidden]{display:none!important;}
+#sectionCerca .lab-tiles{margin:0;}
+#cerIngv{border-top:1px solid #EFE8DC;padding-top:12px;}
+#cerIngv .esp-att{padding:4px 0;text-align:left;}
 /* scheda terremoto */
 .eqd-tabs{gap:0;}
 .eqd-tab{padding:9px 4px;white-space:nowrap;}

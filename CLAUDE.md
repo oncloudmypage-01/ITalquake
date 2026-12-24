@@ -11,10 +11,11 @@ ITalquake è una web app (PWA) sui terremoti in Italia. La usa solo il proprieta
 ## Com'è fatto il progetto
 
 - `index.html`: tutta l'app in un solo file (HTML, CSS e JavaScript insieme). Usa Leaflet 1.9.4 per le mappe e Firebase compat.
-- `esplora.js` e `esplora.css`: sezioni La settimana, È normale?, Onde in viaggio, Ascolta, Sottosuolo, Rivivi una sequenza e Pagella, più l'elenco unico (`ESP_MENU`) da cui nascono la griglia Strumenti e il menu laterale. Una funzione nuova va qui, in una sezione sua, non dentro quelle esistenti.
+- `esplora.js` e `esplora.css`: sezioni La settimana, È normale?, Onde in viaggio, Ascolta, Sottosuolo, Rivivi una sequenza, Riconosci le scosse e Pagella, più l'elenco unico (`ESP_MENU`) da cui nascono la griglia Strumenti e il menu laterale. Una funzione nuova va qui, in una sezione sua, non dentro quelle esistenti.
+- `rilevatore.js`: riconosce le scosse nei tracciati (rete PhaseNet), le localizza e ne stima la magnitudo. Gira in un Web Worker. I pesi sono in `lib/phasenet-instance-2/pesi.bin` e si rifanno con `tools/phasenet_convert.py`. È provato su una scossa vera e contro l'originale in PyTorch (`tests/rilevatore.test.js`).
 - `miniseed.js`: lettura dei tracciati INGV (miniSEED). È provato su registrazioni vere in `tests/dati/`: non modificarlo senza rifare quei controlli.
 - `lib/`: copie locali di Leaflet, Firebase e font Inter, così l'app parte anche senza rete. La cartella ha il numero di versione nel nome: per aggiornare una libreria si crea una cartella nuova.
-- `sw.js`: service worker, strategia network-first. **A ogni modifica dell'app aumenta di uno il numero di `CACHE`** (es. `italquake-v53` → `italquake-v54`), altrimenti il telefono continua a mostrare la versione vecchia.
+- `sw.js`: service worker, strategia network-first. **A ogni modifica dell'app aumenta di uno il numero di `CACHE`** (es. `italquake-v55` → `italquake-v56`), altrimenti il telefono continua a mostrare la versione vecchia.
 - `functions/index.js`: Firebase Functions (notifiche push dei terremoti, stima provvisoria, `statoNotifiche` per lo stato e la prova). Le regole su chi avvisare e con che testo sono in `functions/logica.js`.
 - `nestore/`: porting in JavaScript di NESTORE (licenza GPLv3, vedi `LICENSE` e `NOTICE.md`). Il modello `model_italia.json` viene riaddestrato da `tools/nestore_train.mjs`.
 - `diss/`, `cpti.json`, `comuni.json`, `sorgenti.json`: dati statici (sorgenti sismogeniche DISS, catalogo storico, comuni).

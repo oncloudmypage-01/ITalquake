@@ -14,7 +14,7 @@ test('gli script non hanno errori di sintassi', () => {
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.ok(inline.length > 0);
   inline.forEach((m, i) => new vm.Script(m[1], { filename: `index.html#${i + 1}` }));
-  for (const f of ['esplora.js', 'miniseed.js', 'sw.js', 'nestore/nestore-core.js']) new vm.Script(leggi(f), { filename: f });
+  for (const f of ['esplora.js', 'miniseed.js', 'rilevatore.js', 'sw.js', 'nestore/nestore-core.js']) new vm.Script(leggi(f), { filename: f });
 });
 
 test('i file locali richiamati dalla pagina esistono', () => {
