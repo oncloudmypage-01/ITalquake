@@ -6,16 +6,14 @@
 <title>ITalquake</title>
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#F5F1EA"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap"/>
+<link rel="stylesheet" href="./lib/font/inter.css"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <link rel="icon" type="image/svg+xml" href="icon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js').then(reg=>{
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
       /* Salva la registrazione: serve a Firebase Messaging per usare QUESTO
          service worker (sw.js) invece di cercare automaticamente un file
          "firebase-messaging-sw.js" che nel progetto non esiste (causerebbe
@@ -41,8 +39,9 @@ if('serviceWorker' in navigator){
     }).catch(()=>{});
   });
   /* Quando il nuovo SW prende il controllo, ricarica la pagina una sola volta */
-  let _swRefreshing=false;
+  let _swRefreshing=false,_swPrima=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!_swPrima){_swPrima=true;return;}   /* prima visita: la pagina è già quella giusta */
     if(_swRefreshing)return;
     _swRefreshing=true;
     window.location.reload();
@@ -123,12 +122,11 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 </script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="./lib/firebase-10.12.2/firebase-app-compat.js"></script>
+<script src="./lib/firebase-10.12.2/firebase-auth-compat.js"></script>
+<script src="./lib/firebase-10.12.2/firebase-firestore-compat.js"></script>
+<script src="./lib/firebase-10.12.2/firebase-messaging-compat.js"></script>
+<link rel="stylesheet" href="./lib/leaflet-1.9.4/leaflet.css"/>
 <style>
 :root{
   --bg:#0f172a;--panel:#111827;--text:#e5e7eb;--muted:#94a3b8;
@@ -137,16 +135,16 @@ document.addEventListener('DOMContentLoaded',function(){
 }
 *{box-sizing:border-box;}
 body{margin:0;font-family:Inter,system-ui,sans-serif;
-  background:linear-gradient(180deg,#0b1120 0%,#111827 100%);
+  background:#0b1120;
   color:var(--text);min-height:100vh;overflow-x:hidden;}
 
 /* ── LANDING ── */
 #landing{position:fixed;inset:0;z-index:9999;
-  background:linear-gradient(160deg,#06091a 0%,#0d1a2e 50%,#0b1120 100%);
+  background:#06091a;
   display:none;flex-direction:column;align-items:center;justify-content:center;
   gap:48px;padding:24px;}
 .brand h1{margin:0;font-size:clamp(28px,5vw,48px);
-  background:linear-gradient(90deg,#22c55e,#3b82f6);
+  background:#22c55e;
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
 .brand p{margin:10px 0 0;color:var(--muted);font-size:16px;text-align:center;}
 .choices{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;}
@@ -266,9 +264,9 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;}
   font-size:14px;font-weight:700;cursor:pointer;transition:transform .18s,opacity .18s;}
 .btn:hover{transform:translateY(-1px);}
 .btn:disabled{opacity:.6;cursor:wait;}
-.btn-green{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;}
-.btn-red{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;}
-.btn-purple{background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;}
+.btn-green{background:#22c55e;color:#fff;}
+.btn-red{background:#ef4444;color:#fff;}
+.btn-purple{background:#a855f7;color:#fff;}
 .btn-outline{background:rgba(255,255,255,0.05);color:var(--text);
   border:1px solid var(--border)!important;}
 .btn-outline:hover{background:rgba(255,255,255,0.1);}
@@ -374,7 +372,7 @@ details.nd .nb{display:grid;gap:9px;padding-top:8px;}
 .rtbl tr:last-child td{border-bottom:none;}
 .rtbl tr:hover td{background:rgba(255,255,255,.02);}
 .rbar{display:inline-block;height:6px;border-radius:3px;
-  background:linear-gradient(90deg,#3b82f6,#22c55e);vertical-align:middle;margin-left:7px;}
+  background:#3b82f6;vertical-align:middle;margin-left:7px;}
 .mpill{display:inline-block;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:700;}
 
 /* timeline */
@@ -802,7 +800,7 @@ body{padding-bottom:64px;}
 .profile-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;
   border:3px solid rgba(59,130,246,0.4);display:block;}
 .profile-avatar-placeholder{width:64px;height:64px;border-radius:50%;
-  background:linear-gradient(135deg,#3b82f6,#22c55e);
+  background:#3b82f6;
   display:flex;align-items:center;justify-content:center;font-size:28px;
   border:3px solid rgba(59,130,246,0.4);}
 .profile-header{padding:22px 20px 16px;display:flex;align-items:center;gap:14px;
@@ -853,13 +851,6 @@ html{background:var(--bg);color-scheme:dark;}
 body{font-family:var(--font);background:var(--bg);color:var(--text);
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   font-feature-settings:"cv11","ss01";letter-spacing:-.005em;}
-/* aurora di sfondo, fissa e discreta */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(900px 520px at 8% -8%,rgba(255,107,107,.13),transparent 60%),
-    radial-gradient(800px 520px at 100% 0%,rgba(124,156,255,.14),transparent 62%),
-    radial-gradient(700px 600px at 50% 110%,rgba(52,211,153,.07),transparent 60%),
-    linear-gradient(180deg,#070b16 0%,#0a1020 100%);}
 ::selection{background:rgba(124,156,255,.35);}
 *{scrollbar-width:thin;scrollbar-color:rgba(148,163,209,.25) transparent;}
 ::-webkit-scrollbar{width:8px;height:8px;}
@@ -870,14 +861,14 @@ button,input,select{font-family:inherit;}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:none;box-shadow:var(--ring);}
 
 /* ── HEADER ── */
-.top-header{background:linear-gradient(180deg,rgba(7,11,22,.92),rgba(7,11,22,.78));
+.top-header{background:rgba(7,11,22,.92);
   -webkit-backdrop-filter:saturate(1.4) blur(18px);backdrop-filter:saturate(1.4) blur(18px);
   border-bottom:1px solid var(--border);padding:10px 14px;
   padding-top:calc(10px + env(safe-area-inset-top,0));}
 .top-header{border-bottom:none;}
 .top-header h1{font-size:19px;font-weight:700;flex:1;min-width:0;white-space:nowrap;}
 .top-header h1 .ic{width:32px;height:32px;border-radius:10px;font-size:17px;color:#fff;
-  background:linear-gradient(135deg,var(--brand-a),var(--brand-b));
+  background:var(--brand-a);
   box-shadow:0 6px 18px -6px rgba(255,107,107,.6);}
 .hdr-btn{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;
   border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--text);
@@ -896,7 +887,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
   transition:color .2s,background .2s,transform .15s;position:relative;}
 .btab:active{transform:scale(.95);}
 .btab .btab-icon{font-size:21px;transition:transform .2s;}
-.btab.active{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));
+.btab.active{background:rgba(255,255,255,.09);
   box-shadow:0 1px 0 rgba(255,255,255,.07) inset;}
 .btab.active .btab-icon{transform:translateY(-1px);}
 .btab.active::after{content:"";position:absolute;bottom:5px;width:16px;height:3px;border-radius:3px;
@@ -907,11 +898,11 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0));}
 .update-banner{bottom:96px;}
 
 /* ── SIDE MENU ── */
-.side-menu{background:linear-gradient(180deg,#0e1527,#0a1020);border-right:1px solid var(--border-strong);
+.side-menu{background:#0e1527;border-right:1px solid var(--border-strong);
   box-shadow:24px 0 60px -20px rgba(0,0,0,.8);border-radius:0 24px 24px 0;}
 .side-menu-header{padding:20px 18px 16px;padding-top:calc(20px + env(safe-area-inset-top,0));}
 .side-menu-header h3{font-size:20px;font-weight:700;
-  background:linear-gradient(90deg,#fff,#c7d2fe);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+  background:#fff;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
 .side-menu-close,.eqd-close{border-radius:11px;background:var(--surface);border:1px solid var(--border);
   transition:background .2s;}
 .side-menu-close:hover,.eqd-close:hover{background:var(--surface-2);}
@@ -933,10 +924,9 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0));}
 .sort-bar{margin:6px 14px 8px;padding:4px;gap:4px;border-radius:14px;background:var(--surface);border:1px solid var(--border);}
 .sort-btn{border-radius:10px;padding:8px;font-size:13px;transition:background .2s,color .2s;}
 .sort-btn:hover{color:var(--text);}
-.sort-btn.active{background:linear-gradient(180deg,rgba(124,156,255,.28),rgba(124,156,255,.14));color:#fff;
+.sort-btn.active{background:rgba(124,156,255,.28);color:#fff;
   box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 6px 14px -8px rgba(124,156,255,.7);}
 .time-section{padding:16px 18px 6px;font-size:11px;letter-spacing:.12em;color:#a5b4fc;display:flex;align-items:center;gap:10px;}
-.time-section::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--border-strong),transparent);}
 
 /* ── LISTA TERREMOTI: card ── */
 #sectionTerremoti .eq-list{padding:0 12px 8px;display:flex;flex-direction:column;gap:8px;}
@@ -950,11 +940,11 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0));}
 .eq-info .pl{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;overflow-wrap:anywhere;}
 .eq-mag{border-radius:15px;font-family:var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em;
   box-shadow:0 1px 0 rgba(255,255,255,.08) inset;}
-.m0{background:linear-gradient(160deg,rgba(148,163,184,.22),rgba(148,163,184,.08));color:#cbd5e1;border:1px solid rgba(148,163,184,.25);}
-.m1{background:linear-gradient(160deg,rgba(52,211,153,.24),rgba(52,211,153,.08));color:#6ee7b7;border:1px solid rgba(52,211,153,.3);}
-.m2{background:linear-gradient(160deg,rgba(250,204,21,.24),rgba(250,204,21,.07));color:#fde047;border:1px solid rgba(250,204,21,.3);}
-.m3{background:linear-gradient(160deg,rgba(251,146,60,.28),rgba(251,146,60,.08));color:#fdba74;border:1px solid rgba(251,146,60,.35);}
-.m4{background:linear-gradient(160deg,rgba(248,113,113,.34),rgba(248,113,113,.1));color:#fecaca;border:1px solid rgba(248,113,113,.45);
+.m0{background:rgba(148,163,184,.22);color:#cbd5e1;border:1px solid rgba(148,163,184,.25);}
+.m1{background:rgba(52,211,153,.24);color:#6ee7b7;border:1px solid rgba(52,211,153,.3);}
+.m2{background:rgba(250,204,21,.24);color:#fde047;border:1px solid rgba(250,204,21,.3);}
+.m3{background:rgba(251,146,60,.28);color:#fdba74;border:1px solid rgba(251,146,60,.35);}
+.m4{background:rgba(248,113,113,.34);color:#fecaca;border:1px solid rgba(248,113,113,.45);
   box-shadow:0 8px 22px -10px rgba(248,113,113,.7),0 1px 0 rgba(255,255,255,.1) inset;}
 .seis-btn{border-radius:12px;background:rgba(124,156,255,.1);border:1px solid rgba(124,156,255,.28);color:#c7d2fe;}
 .seis-btn:hover{background:rgba(124,156,255,.2);}
@@ -962,7 +952,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0));}
 /* ── LAYOUT, PANEL, CONTROLLI ── */
 .container{margin:20px auto;}
 .title-wrap h1{font-weight:700;}
-.panel{background:linear-gradient(180deg,rgba(18,27,48,.78),rgba(12,19,36,.78));border:1px solid var(--border);
+.panel{background:rgba(18,27,48,.78);border:1px solid var(--border);
   border-radius:var(--r-lg);box-shadow:var(--shadow);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
 .panel-header h2{font-size:16.5px;font-weight:700;}
@@ -980,33 +970,33 @@ select option{background:#0e1527;color:var(--text);}
   transition:transform .15s,filter .2s,opacity .2s,box-shadow .2s;}
 .btn:hover{filter:brightness(1.08);}
 .btn:active{transform:translateY(0) scale(.98);}
-.btn-green{background:linear-gradient(135deg,#34d399,#059669);}
-.btn-red{background:linear-gradient(135deg,#ff6b6b,#e2364e);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 12px 26px -12px rgba(255,80,100,.75);}
-.btn-purple{background:linear-gradient(135deg,#8b7cff,#6d4aff);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 12px 26px -12px rgba(124,92,255,.75);}
+.btn-green{background:#34d399;}
+.btn-red{background:#ff6b6b;box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 12px 26px -12px rgba(255,80,100,.75);}
+.btn-purple{background:#8b7cff;box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 12px 26px -12px rgba(124,92,255,.75);}
 .btn-outline{background:var(--surface);}
 .hint{background:rgba(124,156,255,.07);border:1px solid rgba(124,156,255,.2);border-radius:14px;}
 .sl{background:#26304a;}
-input:checked+.sl{background:linear-gradient(135deg,#34d399,#10b981);}
+input:checked+.sl{background:#34d399;}
 .sc,.mc,.eqd-box,.an-block,.sw-card,.an-match-card,.pl-chip{background:var(--surface);border-color:var(--border);}
 .sc,.mc{border-radius:14px;}
 .sc .v,.mc .v,.eqd-box .v{font-family:var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
 .sw-card{border-radius:16px;transition:background .2s,border-color .2s;}
 .sw-card:hover{border-color:var(--border-strong);}
 .an-window-btn{border-radius:12px;background:var(--surface);}
-.an-window-btn.active{background:linear-gradient(180deg,rgba(124,156,255,.25),rgba(124,156,255,.1));border-color:rgba(124,156,255,.55);color:#e0e7ff;}
+.an-window-btn.active{background:rgba(124,156,255,.25);border-color:rgba(124,156,255,.55);color:#e0e7ff;}
 .canvas-box,.log-box,.sta-canvas{background:#060a14;}
 .rtbl tr:hover td{background:rgba(255,255,255,.03);}
 .spin{border-color:rgba(255,255,255,.1);border-top-color:#7c9cff;}
 
 /* ── DRAWER FILTRI / PROFILO ── */
-.filter-drawer{background:linear-gradient(180deg,#0e1527,#0a1020);border-left:1px solid var(--border-strong);
+.filter-drawer{background:#0e1527;border-left:1px solid var(--border-strong);
   border-radius:24px 0 0 24px;box-shadow:-24px 0 60px -20px rgba(0,0,0,.8);bottom:0;
   padding-top:calc(20px + env(safe-area-inset-top,0));}
 .filter-drawer h3{font-size:19px;font-weight:700;}
-.profile-panel{background:linear-gradient(180deg,#121b30,#0c1324);border:1px solid var(--border-strong);border-radius:22px;
+.profile-panel{background:#121b30;border:1px solid var(--border-strong);border-radius:22px;
   box-shadow:0 30px 60px -20px rgba(0,0,0,.85);}
 .profile-avatar,.profile-avatar-placeholder{border:2px solid transparent;
-  background:linear-gradient(#0e1527,#0e1527) padding-box,linear-gradient(135deg,var(--brand-a),var(--brand-c)) border-box;}
+  background:#0e1527;}
 .profile-avatar-placeholder{color:#c7d2fe;}
 .profile-btn-notif,.profile-btn-logout{border-radius:13px;}
 
@@ -1017,14 +1007,14 @@ input:checked+.sl{background:linear-gradient(135deg,#34d399,#10b981);}
 .eqd-tabs{padding:12px 16px 0;gap:4px;}
 .eqd-tab{border-radius:12px!important;background:var(--surface);border:1px solid var(--border);border-bottom:1px solid var(--border);
   transition:background .2s,color .2s;}
-.eqd-tab.active{background:linear-gradient(180deg,rgba(124,156,255,.26),rgba(124,156,255,.1));color:#fff;border-color:rgba(124,156,255,.45);}
+.eqd-tab.active{background:rgba(124,156,255,.26);color:#fff;border-color:rgba(124,156,255,.45);}
 .eqd-box{border-radius:13px;}
 .eqd-loc-band{color:#a5b4fc;background:rgba(124,156,255,.08);border-radius:10px;}
-.eqd-seis-btn{border-radius:14px;padding:13px;background:linear-gradient(135deg,#7c9cff,#4f6bff);
+.eqd-seis-btn{border-radius:14px;padding:13px;background:#7c9cff;
   box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 14px 28px -14px rgba(79,107,255,.8);}
 
 /* ── BANNER STIMA PROVVISORIA ── */
-.prov-banner{background:linear-gradient(90deg,rgba(251,146,60,.2),rgba(251,146,60,.08));
+.prov-banner{background:rgba(251,146,60,.2);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);}
 
 /* ── MAPPE ── */
@@ -1043,7 +1033,7 @@ input:checked+.sl{background:linear-gradient(135deg,#34d399,#10b981);}
 .leaflet-control-attribution{background:rgba(7,11,22,.7)!important;color:var(--faint)!important;border-radius:8px 0 0 0;}
 .leaflet-control-attribution a{color:var(--muted)!important;}
 #sectionMappa .mapbox{height:calc(100vh - 228px)!important;height:calc(100dvh - 228px)!important;}
-#sectionMappa .panel-header{background:linear-gradient(180deg,rgba(7,11,22,.6),transparent);}
+#sectionMappa .panel-header{background:rgba(7,11,22,.6);}
 
 /* ── TOGGLE SORGENTI SISMOGENICHE ── */
 .src-toggle{background:rgba(14,21,39,.9);border:1px solid var(--border-strong);border-radius:14px;
@@ -1055,7 +1045,7 @@ input:checked+.sl{background:linear-gradient(135deg,#34d399,#10b981);}
 .src-toggle-row input{position:absolute;opacity:0;width:0;height:0;}
 .src-check{width:18px;height:18px;border-radius:6px;border:1.5px solid rgba(148,163,209,.5);flex-shrink:0;
   display:inline-flex;align-items:center;justify-content:center;transition:all .18s;}
-.src-toggle-row input:checked+.src-check{background:linear-gradient(135deg,#ff6b6b,#ffb547);border-color:transparent;}
+.src-toggle-row input:checked+.src-check{background:#ff6b6b;border-color:transparent;}
 .src-toggle-row input:checked+.src-check::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;
   transform:rotate(45deg) translate(-1px,-1px);}
 .src-toggle-row input:focus-visible+.src-check{box-shadow:var(--ring);}
@@ -1066,7 +1056,7 @@ input:checked+.sl{background:linear-gradient(135deg,#34d399,#10b981);}
 .src-note{grid-column:1/-1;font-size:9.5px;color:var(--faint);margin-top:2px;}
 
 .nn-prog{height:6px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden;}
-.nn-prog>div{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#8b7cff,#f0abfc);transition:width .2s;}
+.nn-prog>div{height:100%;width:0;border-radius:6px;background:#8b7cff;transition:width .2s;}
 .nn-chart-title{margin:16px 0 6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#c7d2fe;}
 .nn-chart-title span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--faint);}
 .nn-chart{background:rgba(6,10,20,.6);border:1px solid var(--border);border-radius:14px;padding:6px 4px 2px;}
@@ -1099,7 +1089,6 @@ input:checked+.sl{background:linear-gradient(135deg,#34d399,#10b981);}
 :root{--bg:#080C18;--panel:#111A2E;--surface:#111A2E;--surface-2:#16213A;--border:#1F2A44;--border-strong:#2A3654;
   --muted:#A3AFC8;--lava:#FF5A3C;--wave:#8FA8FF;}
 html,body{background:#080C18;}
-body::before{background:radial-gradient(700px 420px at 100% -10%,rgba(255,90,60,.10),transparent 60%),#080C18;}
 .top-header{background:rgba(8,12,24,.92);}
 .top-header h1 .ic{background:var(--lava);box-shadow:0 8px 20px -8px rgba(255,90,60,.6);}
 .hdr-btn{background:#111A2E;border-color:#1F2A44;width:44px;height:44px;}
@@ -1140,7 +1129,6 @@ body::before{background:radial-gradient(700px 420px at 100% -10%,rgba(255,90,60,
   --border:#222C45;--border-strong:#2A3550;--text:#F1F4FA;--muted:#9AA6BF;--faint:#6B7792;
   --lava:#FF4D2E;--magma:#FF4D2E;--wave:#5EE6FF;}
 html,body{background:#06080F;}
-body::before{background:radial-gradient(600px 380px at 110% -10%,rgba(255,77,46,.10),transparent 60%),radial-gradient(500px 400px at -20% 110%,rgba(94,230,255,.05),transparent 60%),#06080F;}
 .top-header{background:rgba(6,8,15,.9);}
 .top-header h1{font-size:22px;letter-spacing:-.5px;}
 .top-header h1 .ic{background:#0E1424;border:1px solid #2A3550;color:var(--magma);box-shadow:0 0 0 4px rgba(255,77,46,.07),0 10px 24px -10px rgba(255,77,46,.6);}
@@ -1161,10 +1149,6 @@ input:checked+.sl{background:var(--magma);}
 .src-toggle-row input:checked+.src-check{background:var(--magma);}
 /* riepilogo in alto */
 .eq-hero{position:relative;overflow:hidden;flex-wrap:wrap;align-items:flex-end;border-radius:24px;background:#0E1424;border-color:#222C45;padding:16px 16px 14px;gap:12px 16px;}
-.eq-hero::after{content:"";position:absolute;right:-110px;top:-110px;width:240px;height:240px;pointer-events:none;
-  background:radial-gradient(circle,transparent 38px,rgba(255,77,46,.38) 39px,rgba(255,77,46,.38) 40.5px,transparent 41.5px,
-    transparent 70px,rgba(255,77,46,.2) 71px,rgba(255,77,46,.2) 72.5px,transparent 73.5px,
-    transparent 102px,rgba(255,77,46,.09) 103px,rgba(255,77,46,.09) 104.5px,transparent 105.5px);}
 .sort-bar .sort-btn.active{background:#F1F4FA!important;color:#06080F!important;box-shadow:none!important;transition:none;}
 .top-header h1 .ic{box-shadow:0 0 0 3px rgba(255,77,46,.10);}
 /* i cassetti chiusi non devono proiettare ombra sullo schermo */
@@ -1250,7 +1234,7 @@ input:checked+.sl{background:var(--magma);}
 :root{--bg:#F5F1EA;--panel:#FFFFFF;--panel-2:#FFFFFF;--surface:#FFFFFF;--surface-2:#EFE8DC;
   --border:#E3DBCC;--border-strong:#D3C9B8;--text:#1C1917;--muted:#5F574F;--faint:#8A8075;
   --accent:#C2410C;--accent-2:#C2410C;--ring:0 0 0 3px rgba(194,65,12,.35);
-  --font:'Roboto',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Roboto',system-ui,sans-serif;--shadow:none;}
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Inter',system-ui,sans-serif;--shadow:none;}
 html,body{background:#F5F1EA;color:#1C1917;color-scheme:light;}
 /* Niente scorrimento laterale della pagina (iPhone grandi): "clip" non rompe
    gli elementi fissi/appiccicosi; "hidden" vale per i browser più vecchi. */
@@ -1267,7 +1251,6 @@ html,body{touch-action:pan-y;}
 input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;}
 input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;}
 body{font-family:var(--font);letter-spacing:0;}
-body::before{background:#F5F1EA;}
 h1,h2,h3{font-family:var(--font);letter-spacing:0;}
 /* intestazione */
 .top-header{background:#F5F1EA;border:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:16px 8px 10px 10px;padding-top:calc(16px + env(safe-area-inset-top,0));}
@@ -1809,7 +1792,7 @@ body.sv-on{overflow:hidden;}
 /* stima provvisoria in cima a Terremoti, come su terremoti.ingv.it */
 .prov-box{padding:10px 16px 0;display:flex;flex-direction:column;gap:8px;}
 .prov-box[hidden]{display:none;}
-.prov-item{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#5B1414,#3A0F12);border:1px solid #B42318;
+.prov-item{display:flex;gap:12px;align-items:flex-start;background:#5B1414;border:1px solid #B42318;
   border-radius:14px;padding:12px 10px 12px 14px;color:#FEE4E2;box-shadow:0 6px 18px rgba(180,35,24,.25);}
 .prov-pulse{flex-shrink:0;width:12px;height:12px;margin-top:4px;border-radius:50%;background:#F04438;box-shadow:0 0 0 0 rgba(240,68,56,.7);animation:provPulse 1.6s infinite;}
 @keyframes provPulse{70%{box-shadow:0 0 0 10px rgba(240,68,56,0);}100%{box-shadow:0 0 0 0 rgba(240,68,56,0);}}
@@ -1880,9 +1863,15 @@ body.sv-on{overflow:hidden;}
 /* avvisi a comparsa leggibili */
 #seisToast{background:#1C1917;color:#F5F1EA;border:1px solid #3F3833;box-shadow:0 10px 28px rgba(28,25,23,.35);}
 #seisToast strong,#seisToast b{color:#FDBA74;}
+/* pulsanti comodi da toccare */
+.eqd-close,.side-menu-close,.prov-x,.update-banner .update-dismiss{width:44px;height:44px;flex-shrink:0;padding:0;display:inline-flex;align-items:center;justify-content:center;}
+.filter-drawer .close-x{width:44px;height:44px;top:6px;right:8px;}
+.search-clear{width:40px;height:40px;right:16px;}
+.update-banner #updateBtn,.loc-open,.loc-refresh,.eqd-gq,.chip-link,.prov-gq{min-height:44px;}
+.eqd-tab,.profile-btn-notif,.profile-btn-logout,#viewModeSelect,#cleanSelect,#downloadSeisBtn,#locProvInput,#locTimeInput,#stTlProv,.gps-btn{min-height:44px;}
 /* ── LANDING ── */
 #landing{background:var(--bg);}
-.brand h1{font-family:var(--font-display);background:linear-gradient(90deg,var(--brand-a),var(--brand-b),var(--brand-c));
+.brand h1{font-family:var(--font-display);background:var(--brand-a);
   -webkit-background-clip:text;background-clip:text;}
 .choice-card{border-radius:22px;background:var(--surface);}
 
@@ -1896,8 +1885,8 @@ body.sv-on{overflow:hidden;}
 
 @media(max-width:640px){
   .top-header h1{font-size:17px;}
-  .hdr-btn{width:36px;height:36px;}
-  .top-header .hdr-actions{gap:6px;}
+  .hdr-btn{width:44px;height:44px;}
+  .top-header .hdr-actions{gap:0;}
   .btab{font-size:9.5px;}
   #sectionTerremoti .eq-list{padding:0 10px 8px;}
   #sectionTerremoti .time-section{margin-left:-10px;margin-right:-10px;}
@@ -1906,6 +1895,7 @@ body.sv-on{overflow:hidden;}
   #sectionMappa .mapbox{height:calc(100vh - 222px)!important;height:calc(100dvh - 222px)!important;}
 }
 </style>
+<link rel="stylesheet" href="./esplora.css"/>
 </head>
 <body>
 <!-- ANIMAZIONE D'APERTURA -->
@@ -2001,50 +1991,7 @@ body.sv-on{overflow:hidden;}
       <h3>Strumenti</h3>
       <button class="side-menu-close" onclick="closeSideMenu()" title="Chiudi">✕</button>
     </div>
-    <div class="side-menu-body">
-      <button class="side-menu-item" onclick="closeSideMenu();goSection('terremoti')">
-        <span class="ic side-menu-icon" data-ic="home" style="color:#1D4ED8;"></span>
-        <div class="side-menu-text">
-          <div class="side-menu-title">Home</div>
-          <div class="side-menu-desc">Torna alla lista dei terremoti recenti</div>
-        </div>
-      </button>
-      <button class="side-menu-item" onclick="closeSideMenu();goSection('catalogo')">
-        <span class="ic side-menu-icon" data-ic="archive" style="color:#B42318;"></span>
-        <div class="side-menu-text">
-          <div class="side-menu-title">Catalogo Storico</div>
-          <div class="side-menu-desc">Terremoti storici CPTI15 (dal 1005) + forti recenti da INGV, su mappa con filtri per secolo e zona</div>
-        </div>
-      </button>
-      <button class="side-menu-item" onclick="closeSideMenu();goSection('sciami')">
-        <span class="ic side-menu-icon" data-ic="swarm" style="color:#fdba74;"></span>
-        <div class="side-menu-text">
-          <div class="side-menu-title">Sciami Sismici</div>
-          <div class="side-menu-desc">Individua sciami e sequenze sismiche per provincia e periodo</div>
-        </div>
-      </button>
-      <button class="side-menu-item" onclick="closeSideMenu();goSection('monitor')">
-        <span class="ic side-menu-icon" data-ic="seismo" style="color:#DC2626;"></span>
-        <div class="side-menu-text">
-          <div class="side-menu-title">GlobalQuake Italia <span class="side-badge">In diretta</span></div>
-          <div class="side-menu-desc">La diretta del monitor sperimentale GlobalQuake Italia, con la stima provvisoria e le localizzazioni INGV per confrontarlo</div>
-        </div>
-      </button>
-      <button class="side-menu-item" onclick="closeSideMenu();goSection('rete')">
-        <span class="ic side-menu-icon" data-ic="neural" style="color:#A21CAF;"></span>
-        <div class="side-menu-text">
-          <div class="side-menu-title">Rete Neurale <span class="side-badge">Sperimentale</span></div>
-          <div class="side-menu-desc">Reti neurali addestrate su tutto il catalogo INGV dal 1985, con il confronto storico dal 1005, "proseguono" l'andamento degli eventi</div>
-        </div>
-      </button>
-      <button class="side-menu-item" onclick="closeSideMenu();goSection('lab')">
-        <span class="ic side-menu-icon" data-ic="lab" style="color:#7C3AED;"></span>
-        <div class="side-menu-text">
-          <div class="side-menu-title">Laboratorio sequenze <span class="side-badge">Nuovo</span></div>
-          <div class="side-menu-desc">Come evolve la sismicità di una zona: ritmo, b-value, migrazioni e segnali, ognuno verificato sul passato</div>
-        </div>
-      </button>
-      <div class="side-menu-hint">Altri strumenti in arrivo…</div>
+    <div class="side-menu-body" id="espSide">
     </div>
   </div>
 
@@ -2078,8 +2025,8 @@ body.sv-on{overflow:hidden;}
     <div class="controls">
       <div class="field"><label>Area geografica</label>
         <select id="eqGeo">
-          <option value="italy" selected>🇮🇹 Italia e paesi confinanti</option>
-          <option value="world">🌍 Tutto il mondo</option>
+          <option value="italy" selected>Italia e paesi confinanti</option>
+          <option value="world">Tutto il mondo</option>
         </select></div>
       <div class="field"><label>Periodo</label>
         <select id="eqPeriod">
@@ -2123,6 +2070,7 @@ body.sv-on{overflow:hidden;}
   <div class="section" id="sectionTerremoti">
     <div id="provBox" class="prov-box" hidden role="alert" aria-live="assertive"></div>
     <button type="button" class="mon-go" onclick="goSection('monitor')"><span class="hs-live"><span></span></span>GlobalQuake Italia in diretta<span aria-hidden="true">›</span></button>
+    <div id="eqOffline" class="esp-offline" role="status" hidden><span></span><button type="button" onclick="fetchEarthquakes()">Riprova</button></div>
     <div class="search-bar">
       <input id="eqSearchInput" type="text" placeholder="Cerca per provincia, regione o località (es. Benevento, BN, Campania)" oninput="filterEqByProv()"/>
       <button id="eqSearchClear" class="search-clear" title="Cancella ricerca" onclick="clearEqSearch()">✕</button>
@@ -2211,8 +2159,8 @@ body.sv-on{overflow:hidden;}
             <div id="stWGeo">
             <div class="field"><label>Area geografica</label>
               <select id="stGeo">
-                <option value="italy" selected>🇮🇹 Italia e confinanti</option>
-                <option value="world">🌍 Tutto il mondo</option>
+                <option value="italy" selected>Italia e confinanti</option>
+                <option value="world">Tutto il mondo</option>
               </select></div>
             </div>
             <div id="stWProv" hidden>
@@ -2288,9 +2236,9 @@ body.sv-on{overflow:hidden;}
                 </div></div>
             </div>
 
-            <div class="field"><label>Data inizio (UTC)</label>
+            <div class="field"><label>Data inizio</label>
               <input id="stFrom" type="date"/></div>
-            <div class="field"><label>Data fine (UTC)</label>
+            <div class="field"><label>Data fine</label>
               <input id="stTo" type="date"/></div>
             <div class="row-2">
               <div class="field"><label>Mag. min</label>
@@ -2317,7 +2265,7 @@ body.sv-on{overflow:hidden;}
         </section>
         <div class="main">
           <section class="panel panel-map">
-            <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>Mappa epicentri storici</h2><p>Dimensione ∝ magnitudo · Colore ∝ profondità</p></div><button class="gps-btn" id="gpsStBtn" onclick="locateUser()">📍 Mostra posizione</button></div>
+            <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>Mappa epicentri storici</h2><p>Dimensione ∝ magnitudo · Colore ∝ profondità</p></div><button class="gps-btn" id="gpsStBtn" onclick="locateUser()">Mostra posizione</button></div>
             <div id="stMap" class="mapbox"></div>
           </section>
           <section class="panel" id="stFeltPanel" hidden>
@@ -2369,13 +2317,6 @@ body.sv-on{overflow:hidden;}
         <div class="title-wrap"><h1>Sciami Sismici</h1>
           <p>Raggruppamento automatico degli eventi INGV per individuare sciami e sequenze sismiche.</p></div>
         <span class="badge badge-purple">Analisi cluster</span>
-      </div>
-      <div class="field" style="max-width:340px;margin-bottom:16px;">
-        <label>Strumento</label>
-        <select id="swTool">
-          <option value="sciami" selected>🌊 Sciami sismici</option>
-          <option value="_soon" disabled>➕ Altri strumenti in arrivo…</option>
-        </select>
       </div>
       <div class="eq-grid">
         <section class="panel">
@@ -2447,7 +2388,7 @@ body.sv-on{overflow:hidden;}
             </div>
             <div class="field"><label>Mag. minima</label>
               <input id="swMinMag" type="number" min="-1" max="9" step="0.1" value="0"/></div>
-            <button class="btn btn-purple" id="swFetchBtn" onclick="fetchSwarms()">🔍 Analizza sciami sismici</button>
+            <button class="btn btn-purple" id="swFetchBtn" onclick="fetchSwarms()">Analizza sciami sismici</button>
             <div id="swStatus" class="status">Seleziona provincia e periodo.</div>
             <div class="hint">Un cluster è uno <b>sciame sismico</b> se raggruppa ≥5 eventi entro 15&nbsp;km l'uno dall'altro, con non più di 7 giorni tra un evento e il successivo. Cluster molto estesi (≥200 eventi o oltre 40 giorni) vengono riassunti come <b>sequenza sismica</b>, un cluster per ogni mese. Regola euristica, non una classificazione sismologica ufficiale.</div>
           </div>
@@ -2498,7 +2439,7 @@ body.sv-on{overflow:hidden;}
                 <option value="0">Tutti</option>
               </select></div>
             <div class="field"><label>&nbsp;</label>
-              <button class="btn btn-outline" id="hcRefreshBtn" onclick="refreshHcRecent()">🔄 Aggiorna recenti</button></div>
+              <button class="btn btn-outline" id="hcRefreshBtn" onclick="refreshHcRecent()">Aggiorna recenti</button></div>
           </div>
           <div id="hcStatus" class="status">Caricamento del catalogo…</div>
         </div>
@@ -2529,40 +2470,12 @@ body.sv-on{overflow:hidden;}
   <!-- ═══ STRUMENTI (griglia) ═══ -->
   <div class="section" id="sectionStrumenti">
     <div class="container">
-      <div class="tools-lab">Esplora</div>
-      <div class="tools-grid">
-        <button class="tool-tile" onclick="goSection('storico')" style="--tc:#6D28D9">
-          <span class="tool-top"><span class="tool-ic ic" data-ic="storico"></span></span>
-          <span class="tool-t">Storico</span><span class="tool-d">Terremoti INGV in un periodo a scelta</span>
-        </button>
-        <button class="tool-tile" onclick="goSection('catalogo')" style="--tc:#B42318">
-          <span class="tool-top"><span class="tool-ic ic" data-ic="archive"></span></span>
-          <span class="tool-t">Catalogo storico</span><span class="tool-d">Dal 1005 a oggi, per secolo e zona</span>
-        </button>
-        <button class="tool-tile" onclick="goSection('sciami')" style="--tc:#fdba74">
-          <span class="tool-top"><span class="tool-ic ic" data-ic="swarm"></span></span>
-          <span class="tool-t">Sciami sismici</span><span class="tool-d">Sequenze per provincia e periodo</span>
-        </button>
-        <button class="tool-tile" onclick="goSection('monitor')" style="--tc:#DC2626">
-          <span class="tool-top"><span class="tool-ic ic" data-ic="seismo"></span><span class="tl-badge">Live</span></span>
-          <span class="tool-t">GlobalQuake Italia</span><span class="tool-d">La diretta, a confronto con INGV</span>
-        </button>
-        <button class="tool-tile" onclick="goSection('rete')" style="--tc:#A21CAF">
-          <span class="tool-top"><span class="tool-ic ic" data-ic="neural"></span><span class="tl-badge">Nuovo</span></span>
-          <span class="tool-t">Rete neurale</span><span class="tool-d">Prosegue l'andamento degli eventi</span>
-        </button>
-        <button class="tool-tile" onclick="goSection('lab')" style="--tc:#7C3AED">
-          <span class="tool-top"><span class="tool-ic ic" data-ic="lab"></span><span class="tl-badge">Nuovo</span></span>
-          <span class="tool-t">Laboratorio sequenze</span><span class="tool-d">Ritmo, b-value e segnali, verificati sulla storia</span>
-        </button>
-      </div>
-      <div class="tools-lab">Impostazioni</div>
-      <div class="tools-list">
-        <button onclick="goSection('notifiche')"><span class="ic" data-ic="bell" style="color:#f472b6"></span><span class="tl-t">Notifiche</span><span class="tl-chev">›</span></button>
-        <button onclick="goSection('localizzazione')"><span class="ic" data-ic="locate" style="color:#5ee6ff"></span><span class="tl-t">Localizzazione</span><span class="tl-s">Sperimentale</span><span class="tl-chev">›</span></button>
-      </div>
+      <div id="espTools"></div>
     </div>
   </div>
+
+  <!-- ═══ SEZIONI DI ESPLORA.JS ═══ -->
+  <div id="espSezioni"></div>
 
   <!-- ═══ RETE NEURALE (sperimentale) ═══ -->
   <div class="section" id="sectionRete">
@@ -2573,7 +2486,7 @@ body.sv-on{overflow:hidden;}
         <span class="badge" style="background:rgba(162,28,175,.14);color:#A21CAF;border:1px solid rgba(162,28,175,.4);">Sperimentale</span>
       </div>
       <div class="an-warn" style="color:#B45309;background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.3);">
-        ⚠️ <b>Non è una previsione dei terremoti.</b> La rete estrapola solo la tendenza statistica dell'attività
+        <b>Non è una previsione dei terremoti.</b> La rete estrapola solo la tendenza statistica dell'attività
         (quanti eventi, di che taglia tipica): <b>non può anticipare</b> un forte terremoto improvviso, e tende a riportarsi
         verso la media man mano che si allontana da oggi. Usala come curiosità per vedere se uno sciame tende a calare o a crescere.
       </div>
@@ -2793,9 +2706,9 @@ body.sv-on{overflow:hidden;}
                   <div class="field"><label>Punti nel grafico</label>
                     <input id="sampleLimitInput" type="number" min="200" max="30000" value="5000"/></div>
                 </div>
-                <div class="field"><label>Inizio (UTC)</label>
+                <div class="field"><label>Inizio (ora italiana)</label>
                   <input id="startInput" type="datetime-local"/></div>
-                <div class="field"><label>Fine (UTC)</label>
+                <div class="field"><label>Fine (ora italiana)</label>
                   <input id="endInput" type="datetime-local"/></div>
                 <div class="fsec">
               <h3>Filtri del segnale</h3>
@@ -2976,7 +2889,6 @@ body.sv-on{overflow:hidden;}
       <div class="header">
         <div class="title-wrap"><h1><span class="ic" data-ic="bell" style="color:#BE185D;"></span>Notifiche</h1>
           <p>Configura avvisi push personalizzati per la tua area.</p></div>
-        <span class="badge" style="background:rgba(236,72,153,0.12);color:#BE185D;border:1px solid rgba(236,72,153,0.35);">Firebase</span>
       </div>
 
       <!-- ACCOUNT -->
@@ -2986,7 +2898,7 @@ body.sv-on{overflow:hidden;}
         <div class="controls">
           <div id="authStatus" style="padding:8px 0;font-size:14px;color:var(--muted);">Non collegato.</div>
           <button class="btn" id="loginBtn" onclick="handleAuth()" style="background:rgba(66,133,244,0.15);border-color:rgba(66,133,244,0.4);color:#1D4ED8;">
-            <span id="loginBtnText">🔑 Accedi con Google</span>
+            <span id="loginBtnText">Accedi con Google</span>
           </button>
         </div>
       </section>
@@ -3023,10 +2935,10 @@ body.sv-on{overflow:hidden;}
                 <option value="4">Sì, quando lo sento chiaramente (IV o più)</option>
               </select>
               <div class="hint" style="margin-top:6px;">Stima dalla magnitudo, dalla profondità e dalla distanza dalla tua posizione: ricevi l'avviso anche se il terremoto è sotto la magnitudo minima o fuori dalla distanza scelta.</div></div>
-            <button class="btn btn-green" id="saveNotifBtn" onclick="saveNotifPrefsBtn()" style="margin-top:14px;width:100%;">💾 Salva modifiche</button>
+            <button class="btn btn-green" id="saveNotifBtn" onclick="saveNotifPrefsBtn()" style="margin-top:14px;width:100%;">Salva modifiche</button>
             <div id="saveNotifStatus" style="font-size:12px;margin-top:8px;color:var(--muted);min-height:16px;"></div>
             <div style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6;">
-              ℹ️ La distanza si calcola dalla tua posizione GPS. Attiva il GPS dall'icona 📍 in alto.<br>
+              La distanza si calcola dalla tua posizione: attivala con il segnaposto in alto a destra.<br>
               Le modifiche hanno effetto immediato sulle notifiche mostrate mentre l'app è aperta; per renderle effettive anche per le notifiche push con app chiusa e dopo un ricaricamento della pagina, premi "Salva modifiche".
             </div>
           </div>
@@ -3044,16 +2956,21 @@ body.sv-on{overflow:hidden;}
               </select></div>
             <div class="ri" id="refreshInd" style="margin-top:8px;color:var(--muted);font-size:13px;">—</div>
           </div>
-          <div class="panel-header" style="margin-top:12px;"><h2>Push Cloud (FCM)</h2>
-            <p>Ricevi notifiche anche con l'app chiusa (richiede account).</p></div>
+          <div class="panel-header" style="margin-top:12px;"><h2>Notifiche con app chiusa</h2>
+            <p>Arrivano anche quando non stai usando l'app. Serve l'accesso con Google.</p></div>
           <div class="controls">
             <div class="toggle-row">
               <label class="sw"><input type="checkbox" id="fcmEnabled" onchange="toggleFcm(this.checked)"/>
                 <span class="sl"></span></label>
-              <span class="tl">Push cloud attive</span>
+              <span class="tl">Ricevile su questo dispositivo</span>
             </div>
-            <div id="fcmStatus" style="font-size:12px;color:var(--muted);margin-top:6px;">Accedi per attivare le notifiche push cloud.</div>
+            <div id="fcmStatus" style="font-size:12px;color:var(--muted);margin-top:6px;">Prima accedi con Google.</div>
+            <button type="button" class="chip" id="pushTestBtn" onclick="sendPushTest()" style="margin-top:12px;width:100%;min-height:44px;">Manda una prova</button>
+            <div id="pushTestStatus" role="status" style="font-size:12.5px;color:var(--muted);margin-top:6px;min-height:16px;"></div>
           </div>
+          <div class="panel-header" style="margin-top:12px;"><h2>Il servizio funziona?</h2>
+            <p>Il server controlla l'INGV ogni 2 minuti, anche se l'app è chiusa.</p></div>
+          <div class="controls"><div id="pushStatus" class="esp-stato"></div></div>
         </section>
       </div>
     </div>
@@ -3068,7 +2985,7 @@ body.sv-on{overflow:hidden;}
           <h1><span class="ic" data-ic="locate" style="color:#FDBA74;"></span>Localizzazione Sperimentale</h1>
           <p>Stima dell'area epicentrale da tempi S-P su stazioni vicine. Solo indicativa — errori dell'ordine delle decine di km.</p>
         </div>
-        <span class="badge" style="background:rgba(16,185,129,0.12);color:#047857;border:1px solid rgba(16,185,129,0.35);">⚗️ SPERIMENTALE</span>
+        <span class="badge" style="background:rgba(16,185,129,0.12);color:#047857;border:1px solid rgba(16,185,129,0.35);">Sperimentale</span>
       </div>
 
       <!-- Monitor + controlli -->
@@ -3076,11 +2993,11 @@ body.sv-on{overflow:hidden;}
         <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
           <div>
             <h2>Monitor STIMA PROVVISORIA</h2>
-            <p>Controlla automaticamente terremoti.ingv.it ogni 30 secondi.</p>
+            <p>Controlla ogni 30 secondi se l'INGV ha pubblicato una stima provvisoria.</p>
           </div>
           <div class="loc-monitor-btns" style="display:flex;gap:8px;">
-            <button class="btn" style="background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#047857;" onclick="startLocMonitor()">▶ Avvia monitor</button>
-            <button class="btn" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#B42318;" onclick="stopLocMonitor()">⏹ Ferma</button>
+            <button class="btn" style="background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#047857;" onclick="startLocMonitor()">Avvia monitor</button>
+            <button class="btn" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#B42318;" onclick="stopLocMonitor()">Ferma</button>
           </div>
         </div>
         <div style="padding:0 18px 16px;">
@@ -3090,14 +3007,14 @@ body.sv-on{overflow:hidden;}
             <span style="font-size:12px;color:var(--muted);">Oppure analisi manuale:</span>
             <input id="locProvInput" type="text" placeholder="Provincia (es. Palermo)" style="width:180px;padding:7px 11px;border-radius:9px;border:1px solid rgba(28,25,23,0.12);background:#FFFFFF;color:var(--text);font-size:13px;"/>
             <input id="locTimeInput" type="datetime-local" style="padding:7px 11px;border-radius:9px;border:1px solid rgba(28,25,23,0.12);background:#FFFFFF;color:var(--text);font-size:13px;"/>
-            <button class="btn" style="background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#047857;" onclick="runLocAnalysis(document.getElementById('locProvInput').value, document.getElementById('locTimeInput').value||null)">🔍 Analizza</button>
+            <button class="btn" style="background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#047857;" onclick="runLocAnalysis(document.getElementById('locProvInput').value, document.getElementById('locTimeInput').value||null)">Analizza</button>
           </div>
         </div>
       </section>
 
       <!-- Alert STIMA PROVVISORIA -->
       <div id="locAlertBox" style="display:none;margin-bottom:18px;" class="loc-alert">
-        <b>⚡ STIMA PROVVISORIA RILEVATA</b><br>
+        <b>Stima provvisoria in corso</b><br>
         <span id="locAlertText">—</span>
       </div>
 
@@ -3117,10 +3034,10 @@ body.sv-on{overflow:hidden;}
         </div>
         <!-- Risultato -->
         <div id="locResultBox" class="loc-result" style="display:none;">
-          <h3>📍 Stima epicentro</h3>
+          <h3>Stima epicentro</h3>
           <div class="coords" id="locCoords">—</div>
           <div class="uncer" id="locUncer">—</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:8px;">⚠️ Stima puramente sperimentale basata su modello di velocità uniforme (Vp=6 km/s, Vs=3.5 km/s). Errore tipico: 10–50 km.</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:8px;">Stima puramente sperimentale basata su modello di velocità uniforme (Vp=6 km/s, Vs=3.5 km/s). Errore tipico: 10–50 km.</div>
         </div>
       </div>
     </div>
@@ -3236,22 +3153,29 @@ body.sv-on{overflow:hidden;}
     <div class="eqd-map" id="eqdMap"></div>
     <div class="eqd-tabs">
       <button class="eqd-tab active" id="eqdTabDati" onclick="eqdSwitchTab('dati')">Dati</button>
+      <button class="eqd-tab" id="eqdTabNormale" onclick="eqdSwitchTab('normale')">È normale?</button>
+      <button class="eqd-tab" id="eqdTabOnde" onclick="eqdSwitchTab('onde')">Onde</button>
       <button class="eqd-tab" id="eqdTabLoc" onclick="eqdSwitchTab('localita')">Località</button>
     </div>
     <div class="eqd-body">
       <div class="eqd-pane active" id="eqdPaneDati"></div>
+      <div class="eqd-pane" id="eqdPaneNormale"><div id="eqdContesto"></div><div id="eqdNestore"></div></div>
+      <div class="eqd-pane" id="eqdPaneOnde">
+        <button type="button" class="esp-go" onclick="espDaScheda('onde')"><b>Onde in viaggio</b><span>Guarda le onde allargarsi sulla mappa e quando arrivano a casa tua</span></button>
+        <button type="button" class="esp-go" onclick="espDaScheda('ascolta')"><b>Ascolta il terremoto</b><span>La registrazione accelerata fino a diventare un suono</span></button>
+        <button type="button" class="esp-go" id="eqdRsBtn" onclick="openRecordSection()"><b>Come l'hanno registrato</b><span>I tracciati delle stazioni, dalla più vicina alla più lontana</span></button>
+        <button type="button" class="esp-go" id="eqdSeisBtn" onclick="eqdGoSeismo()"><b>Stazione più vicina</b><span>Aprila in Sismogrammi e scegli tu canale e orari</span></button>
+      </div>
       <div class="eqd-pane" id="eqdPaneLoc"></div>
-    </div>
-    <div class="eqd-footer">
-      <button class="eqd-seis-btn" id="eqdRsBtn" onclick="openRecordSection()" style="display:flex;align-items:center;justify-content:center;gap:9px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2-6 3 12 3-9 2 3h6"/></svg>Guarda come l'hanno registrato</button>
-      <button class="eqd-sub-btn" id="eqdSeisBtn" onclick="eqdGoSeismo()">Apri la stazione più vicina in Sismogrammi</button>
     </div>
   </div>
 
 </div><!-- /appContainer -->
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="./lib/leaflet-1.9.4/leaflet.js"></script>
+<script src="./miniseed.js"></script>
 <script src="./nestore/nestore-core.js"></script>
+<script src="./esplora.js"></script>
 <script>
 /* Doppio tocco per ingrandire le mappe anche su iPhone (Safari non lo trasforma in
    "doppio clic" come Android). Vale per tutte le mappe Leaflet dell'app. */
@@ -3336,6 +3260,8 @@ L.Map.addInitHook(function(){
 ================================================================ */
 let eqMapInited=false, stMapInited=false, seisMapInited=false, fmMapInited=false;
 
+/* sezioni scritte in esplora.js */
+const ESP_TITOLI={settimana:['stats','La settimana'],normale:['stats','È normale?'],onde:['quake','Onde in viaggio'],ascolta:['seismo','Ascolta'],rivivi:['clock','Rivivi una sequenza'],sottosuolo:['map','Sottosuolo'],pagella:['forecast','Pagella']};
 /* ── HISTORY NAVIGATION (frecce browser + tasto indietro mobile) ── */
 let _navFromHistory=false;
 
@@ -3354,7 +3280,7 @@ function goSection(sec){
   const titles={terremoti:['quake','Terremoti'],mappa:['map','Mappa'],sismogrammi:['seismo','Sismogrammi'],
     focali:['focal','Meccanismi Focali'],storico:['storico','Storico'],notifiche:['bell','Notifiche'],
     localizzazione:['locate','Localizzazione'],sciami:['swarm','Sciami Sismici'],
-    catalogo:['archive','Catalogo Storico'],rete:['neural','Rete Neurale'],lab:['lab','Laboratorio sequenze'],monitor:['seismo','GlobalQuake Italia'],strumenti:['grid','Strumenti']};
+    catalogo:['archive','Catalogo Storico'],rete:['neural','Rete Neurale'],lab:['lab','Laboratorio sequenze'],monitor:['seismo','GlobalQuake Italia'],strumenti:['grid','Strumenti'],...ESP_TITOLI};
   const _tt=titles[sec];
   document.getElementById('topTitle').innerHTML=_tt?('<span class="ic">'+(window.IC?IC[_tt[0]]:'')+'</span>'+_tt[1]):'ITalquake';
   document.getElementById('filterToggle').style.display=(sec==='terremoti'||sec==='mappa')?'':'none';
@@ -3383,6 +3309,7 @@ function goSection(sec){
   } else if(sec==='notifiche'){
     document.getElementById('sectionNotifiche').classList.add('active');
     document.getElementById('tabNotif').classList.add('a-notif');
+    loadPushStatus();
   } else if(sec==='localizzazione'){
     document.getElementById('sectionLocalizzazione').classList.add('active');
     document.getElementById('tabLoc').classList.add('a-loc');
@@ -3392,6 +3319,9 @@ function goSection(sec){
     document.getElementById('sectionSciami').classList.add('active');
     if(!swMapInited){initSwarmYearSelect();initSwMap();swMapInited=true;}
     else setTimeout(()=>swMap&&swMap.invalidateSize(),80);
+  } else if(ESP_TITOLI[sec]){
+    document.getElementById('section'+sec[0].toUpperCase()+sec.slice(1)).classList.add('active');
+    espApri(sec);
   } else if(sec==='strumenti'){
     document.getElementById('sectionStrumenti').classList.add('active');
   } else if(sec==='rete'){
@@ -3419,25 +3349,27 @@ function goSection(sec){
 /* le sezioni raggiungibili da "Strumenti" tengono acceso quel tab */
 (function(){const _gs=goSection;goSection=function(sec){_gs(sec);
   if(sec!=='monitor'&&typeof stopMonitor==='function')stopMonitor();
-  if(['strumenti','storico','catalogo','sciami','rete','lab','monitor','notifiche','localizzazione'].includes(sec)){
+  if(typeof espChiudi==='function')espChiudi(sec);
+  if(ESP_TITOLI[sec]||['strumenti','storico','catalogo','sciami','rete','lab','monitor','notifiche','localizzazione'].includes(sec)){
     const b=document.getElementById('btStor');if(b)b.classList.add('active');}};})();
 /* Frecce avanti/indietro e tasto back mobile */
 window.addEventListener('popstate',e=>{
   _navFromHistory=true;
   const sec=e.state&&e.state.sec;
   if(sec) goSection(sec); else goHome();
+  closeEqDetail();
   _navFromHistory=false;
 });
 /* ── BOOT: carica prefs e avvia timer PRIMA di qualsiasi navigazione ── */
 window.addEventListener('load',()=>{
   /* 1. Carica sempre le preferenze notifiche e avvia il timer */
   _bootLoadPrefs();
-  /* 2. Ripristina sezione (URL hash) o vai a terremoti */
-  _navHash(location.hash.slice(1));
-  /* 3. Ripristina posizione GPS da localStorage per mostrare subito lo stato corretto */
+  /* 2. Ripristina l'ultima posizione: serve già alla prima sezione che si apre */
   const _slat=parseFloat(localStorage.getItem('itq_lat')||'');
   const _slon=parseFloat(localStorage.getItem('itq_lon')||'');
   if(!isNaN(_slat)&&!isNaN(_slon)){userLat=_slat;userLon=_slon;}
+  /* 3. Ripristina sezione (URL hash) o vai a terremoti */
+  _navHash(location.hash.slice(1));
   /* 4. Aggiorna GPS in background; se più preciso, sovrascrive il valore cached */
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(pos=>{
@@ -3446,6 +3378,7 @@ window.addEventListener('load',()=>{
       localStorage.setItem('itq_lon',userLon);
       updateAuthUI();
       if(eqData.length) renderEqView();
+      espPosizione();
     },()=>{},{enableHighAccuracy:false,timeout:8000});
   }
   /* 5. Avvia il controllo della "stima provvisoria" pubblicata da INGV */
@@ -3455,38 +3388,30 @@ window.addEventListener('load',()=>{
 /* ── STIMA PROVVISORIA — la stessa dicitura che INGV mostra in cima a terremoti.ingv.it
    nei primi minuti dopo un terremoto, letta dal suo servizio
    /ws/string_for_auto_hypocenter/query. INGV non permette di leggerlo direttamente dal
-   browser (CORS), quindi passiamo dal nostro backend e, se non risponde, da un proxy. ── */
+   browser (CORS), quindi passiamo dal nostro server. ── */
 const STIMA_PROV_URL='https://us-central1-italquake.cloudfunctions.net/getStimaProvvisoria';
-const INGV_STIMA_URL='https://terremoti.ingv.it/ws/string_for_auto_hypocenter/query';
 let _provTimer=null,_provSeen=null,_provDismissed=null;
 try{_provSeen=localStorage.getItem('itq_prov_seen');}catch(e){}
 async function _provFetch(){
-  /* 1) backend ITalquake (stesso dato, già normalizzato) */
   try{
     const r=await fetch(STIMA_PROV_URL,{signal:AbortSignal.timeout(8000),cache:'no-store'});
     if(r.ok){const d=await r.json();if(Array.isArray(d.items))return d.items;}
   }catch(e){}
-  /* 2) servizio INGV tramite proxy CORS */
-  for(const px of ['https://corsproxy.io/?','https://api.allorigins.win/raw?url=']){
-    try{
-      const r=await fetch(px+encodeURIComponent(INGV_STIMA_URL+'?t='+Date.now()),{signal:AbortSignal.timeout(10000),cache:'no-store'});
-      if(!r.ok)continue;
-      const d=await r.json();
-      if(d&&Array.isArray(d.data))return d.data;
-    }catch(e){}
-  }
   return null;
 }
 /* Orari: tutto in millisecondi assoluti, letti "a mano" (Safari interpreta male
    alcune date). romeMs: data e ora ITALIANE (ora solare o legale) → istante. */
+const _ROME_F=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Rome',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function _romeParts(t){const p={};_ROME_F.formatToParts(new Date(t)).forEach(x=>p[x.type]=x.value);return p;}
+/* data e ora italiane da mostrare: 24/12/2026 16:05 (con i secondi se richiesto) */
+function _oraIt(t,sec){const p=_romeParts(t);return p.day+'/'+p.month+'/'+p.year+' '+p.hour+':'+p.minute+(sec?':'+p.second:'');}
 function _utcMs(str){
   const m=/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?/.exec(String(str||''));
   if(!m)return NaN;
   return Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0),m[7]?Math.round(+('0.'+m[7])*1000):0);
 }
 function _romeOffsetMin(ms){
-  const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Rome',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  const p={};f.formatToParts(new Date(ms)).forEach(x=>p[x.type]=x.value);
+  const p=_romeParts(ms);
   return Math.round((Date.UTC(+p.year,p.month-1,+p.day,+p.hour,+p.minute,+p.second)-ms)/60000);
 }
 function romeMs(y,mo,d,h,mi,se){
@@ -3539,14 +3464,30 @@ async function pollStimaProv(){
     _provNotify(live[0]);
   }
 }
+/* Stessi filtri delle altre notifiche, per quanto permette un dato così grezzo: della stima
+   si conoscono solo la magnitudo massima e la provincia. Nel dubbio si avvisa. */
+function _provMatch(it){
+  if(!notifOn)return false;
+  const mx=parseFloat(it.mag_max),n=normStr(it.region),k=Object.keys(PROV_COORDS).filter(x=>(' '+n.replace(/[^a-z]+/g,' ')+' ').includes(' '+normStr(x).replace(/[^a-z]+/g,' ')+' ')).sort((a,b)=>b.length-a.length)[0];
+  const d=k&&userLat!=null?Math.max(0,haverDist(userLat,userLon,...PROV_COORDS[k])-50):null;
+  const fl=Number(document.getElementById('notifFelt').value)||0;
+  if(fl>0&&d!=null&&!isNaN(mx)&&feltIntensity(mx,10,d)>=fl-0.5)return true;
+  if(!isNaN(mx)&&mx<notifNum('notifMag',3))return false;
+  const p=document.getElementById('notifProv').value.trim().toUpperCase(),pc=PROV_CENTER[p];
+  if(p&&k&&pc&&haverDist(pc[0],pc[1],...PROV_COORDS[k])>40)return false;
+  const mxD=notifNum('notifDist',0);
+  return !(mxD>0&&d!=null&&d>mxD);
+}
+/* stesso "tag" della notifica mandata dal server: il telefono ne mostra una sola */
+function _provTag(it){return 'stima_'+(String(it.ot||it.tid||[it.date_it,it.time_it,it.region].join('_')).replace(/[^\w-]+/g,'_').slice(0,120)||'senza_ora');}
 async function _provNotify(it){
   try{
     if(!('Notification' in window)||Notification.permission!=='granted')return;
-    if(localStorage.getItem('itq_notifEnabled')==='false')return;
+    if(!_provMatch(it))return;
     const reg=window._swReg||(navigator.serviceWorker&&await navigator.serviceWorker.getRegistration());
     const title='Stima provvisoria INGV';
     const body=`Magnitudo tra ${it.mag_min} e ${it.mag_max} · ${it.region} · ore ${it.time_it}\nTocca per vederlo in diretta su GlobalQuake Italia`;
-    const opt={body,icon:'./icon-192.png',badge:'./icon-192.png',tag:'stima_prov',renotify:true,data:{url:'./#monitor@'+_provMsIt(it)}};
+    const opt={body,icon:'./icon-192.png',badge:'./icon-192.png',tag:_provTag(it),data:{url:'./#monitor@'+_provMsIt(it)}};
     if(reg&&reg.showNotification)await reg.showNotification(title,opt);else new Notification(title,opt);
   }catch(e){}
 }
@@ -3626,15 +3567,15 @@ function haverDist(la1,lo1,la2,lo2){
 function locateUser(){
   if(!navigator.geolocation){alert('Geolocalizzazione non supportata dal browser.');return;}
   navigator.geolocation.getCurrentPosition(pos=>{
-    userLat=pos.coords.latitude; userLon=pos.coords.longitude;
+    userLat=pos.coords.latitude; userLon=pos.coords.longitude;espPosizione();
     const icon=L.divIcon({html:'<div style="width:16px;height:16px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,.4)"></div>',className:'',iconAnchor:[8,8]});
     if(eqMap){
       if(userMarkerEq) eqMap.removeLayer(userMarkerEq);
-      userMarkerEq=L.marker([userLat,userLon],{icon}).bindPopup('<b>📍 Sei qui</b><br>'+userLat.toFixed(4)+', '+userLon.toFixed(4)).addTo(eqMap);
+      userMarkerEq=L.marker([userLat,userLon],{icon}).bindPopup('<b>Sei qui</b><br>'+userLat.toFixed(4)+', '+userLon.toFixed(4)).addTo(eqMap);
     }
     if(stMap){
       if(userMarkerSt) stMap.removeLayer(userMarkerSt);
-      userMarkerSt=L.marker([userLat,userLon],{icon}).bindPopup('<b>📍 Sei qui</b><br>'+userLat.toFixed(4)+', '+userLon.toFixed(4)).addTo(stMap);
+      userMarkerSt=L.marker([userLat,userLon],{icon}).bindPopup('<b>Sei qui</b><br>'+userLat.toFixed(4)+', '+userLon.toFixed(4)).addTo(stMap);
     }
     document.querySelectorAll('.gps-btn').forEach(b=>b.classList.add('active'));
     if(eqData.length) renderEqView();
@@ -4035,11 +3976,11 @@ function renderMarkers(events,leafletMap,markersArr,onSeis,autoZoom=true){
     m.on('popupopen',function(){
       const _distVal=userLat!=null?haverDist(userLat,userLon,_popupEv.lat,_popupEv.lon):null;
       const distRow=_distVal!=null
-        ?`<div style="font-size:11px;color:${_distVal<100?'#ef4444':'#3b82f6'};font-weight:600;margin-top:5px;">📍 ${_distVal.toFixed(0)} km da te</div>`
+        ?`<div style="font-size:11px;color:${_distVal<100?'#ef4444':'#3b82f6'};font-weight:600;margin-top:5px;">${_distVal.toFixed(0)} km da te</div>`
         :'';
       this.getPopup().setContent(`<div style="font-family:sans-serif;min-width:180px;">
       <b style="font-size:14px;">${_popupEv.place}</b><br>
-      <span style="color:#6B6259;font-size:12px;">${_popupEv.time.replace('T',' ').slice(0,19)} UTC</span>
+      <span style="color:#6B6259;font-size:12px;">${_oraIt(_popupEv.time,true)}</span>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px;">
         <div style="background:rgba(28,25,23,.06);border:1px solid rgba(148,163,209,.18);border-radius:7px;padding:5px 9px;">
           <div style="font-size:9px;color:#6B6259;text-transform:uppercase;">Magnitudo</div>
@@ -4332,9 +4273,7 @@ function drawTimeline(events,canvasId,hitsKey,provFilter=''){
   ctx.fillStyle='#5F574F';ctx.font='10px sans-serif';ctx.textAlign='center';
   for(let i=0;i<=5;i++){
     const t=tMin+(tR/5)*i,x=pL+(i/5)*plotW;
-    const d=new Date(t);
-    const lb=`${String(d.getUTCDate()).padStart(2,'0')}/${String(d.getUTCMonth()+1).padStart(2,'0')} `
-            +`${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
+    const p=_romeParts(t),lb=`${p.day}/${p.month} ${p.hour}:${p.minute}`;
     ctx.fillText(lb,x,H-5);
     ctx.strokeStyle='rgba(28,25,23,0.06)';ctx.lineWidth=0.5;
     ctx.beginPath();ctx.moveTo(x,pT);ctx.lineTo(x,pT+plotH);ctx.stroke();
@@ -4374,8 +4313,8 @@ function updateProvSelect(events,selectId){
       if(h){
         c.style.cursor='pointer';tt.style.display='block';
         tt.style.left=(e.clientX+14)+'px';tt.style.top=(e.clientY-38)+'px';
-        const dt=h.ev.time.replace('T',' ').slice(0,19);
-        tt.innerHTML=`<strong>M${h.ev.mag.toFixed(1)}</strong> — ${h.ev.place}<br><small style="color:#6B6259;">${dt} UTC · ${h.ev.depth.toFixed(0)} km</small>`;
+        const dt=_oraIt(h.ev.time,true);
+        tt.innerHTML=`<strong>M${h.ev.mag.toFixed(1)}</strong> — ${h.ev.place}<br><small style="color:#6B6259;">${dt} · ${h.ev.depth.toFixed(0)} km</small>`;
       }else{c.style.cursor='crosshair';tt.style.display='none';}
     }
   });
@@ -4416,8 +4355,12 @@ let comuniData=null, comuniLoading=null;
 
 function openEqDetail(containerId,i){
   const arr=containerId==='eqList'?eqData:storicoData;
-  const ev=arr[i];if(!ev)return;
-  _eqdCtx={containerId,i,ev};
+  openEvDetail(arr[i]);
+}
+/* apre la scheda di un terremoto qualsiasi, anche fuori dalle liste */
+function openEvDetail(ev){
+  if(!ev)return;
+  _eqdCtx={ev};
 
   document.getElementById('eqdTitle').textContent=ev.place;
   document.getElementById('eqdGqBtn').hidden=!gqCanReplay(_utcMs(ev.time));
@@ -4449,30 +4392,29 @@ function closeEqDetail(){
 }
 
 function eqdSwitchTab(tab){
-  document.getElementById('eqdTabDati').classList.toggle('active',tab==='dati');
-  document.getElementById('eqdTabLoc').classList.toggle('active',tab==='localita');
-  document.getElementById('eqdPaneDati').classList.toggle('active',tab==='dati');
-  document.getElementById('eqdPaneLoc').classList.toggle('active',tab==='localita');
+  for(const[k,id]of Object.entries({dati:'Dati',normale:'Normale',onde:'Onde',localita:'Loc'})){
+    document.getElementById('eqdTab'+id).classList.toggle('active',tab===k);
+    document.getElementById('eqdPane'+id).classList.toggle('active',tab===k);
+  }
+  document.querySelector('#eqdSheet .eqd-body').scrollTop=0;
+  if(tab==='normale'&&_eqdCtx)espContesto(_eqdCtx.ev);
   if(tab==='localita'&&_eqdCtx) renderEqdLocalita(_eqdCtx.ev);
 }
 
 function renderEqdDati(ev){
-  const t=new Date(ev.time);
-  const localStr=t.toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' IT';
-  const utcStr=ev.time.replace('T',' ').slice(0,16)+' UTC';
+  const localStr=_oraIt(ev.time,true);
   const distVal=userLat!=null?haverDist(userLat,userLon,ev.lat,ev.lon):null;
   document.getElementById('eqdPaneDati').innerHTML=`
     <div class="eqd-grid">
       <div class="eqd-box"><div class="k">Magnitudo</div><div class="v" style="color:#B42318;">${ev.mag.toFixed(1)}</div></div>
       <div class="eqd-box"><div class="k">Profondità</div><div class="v">${ev.depth.toFixed(1)} km</div></div>
     </div>
-    <div class="eqd-row"><span class="k">Data e ora (locale)</span><span class="v">${localStr}</span></div>
-    <div class="eqd-row"><span class="k">Data e ora (UTC)</span><span class="v">${utcStr}</span></div>
+    <div class="eqd-row"><span class="k">Data e ora</span><span class="v">${localStr}</span></div>
     <div class="eqd-row"><span class="k">Coordinate</span><span class="v">${ev.lat.toFixed(4)}, ${ev.lon.toFixed(4)}</span></div>
     <div class="eqd-row"><span class="k">Tipo magnitudo</span><span class="v">${ev.magType||'—'}</span></div>
     ${distVal!=null?`<div class="eqd-row"><span class="k">Distanza da te</span><span class="v">${distVal.toFixed(0)} km</span></div>`:''}
     <div class="eqd-row"><span class="k">ID evento INGV</span><span class="v" style="font-size:11px;">${ev.id}</span></div>
-    <div id="eqdFelt"></div><div id="eqdNestore"></div><div id="eqdHsit"></div>
+    <div id="eqdFelt"></div><div id="eqdHsit"></div>
     <a class="hs-compile" href="${HSIT_COMPILE}" target="_blank" rel="noopener">L'hai sentito? Compila il questionario INGV</a>
   `;
   renderEqdFelt(ev);renderEqdNestore(ev);renderEqdHsit(ev);
@@ -4520,10 +4462,8 @@ async function renderEqdLocalita(ev){
 
 function eqdGoSeismo(){
   if(!_eqdCtx)return;
-  const{containerId,i}=_eqdCtx;
-  closeEqDetail();
-  if(containerId==='eqList') openSeisForEq(i);
-  else openSeisForSt(i);
+  const ev=_eqdCtx.ev;
+  closeEqDetail();openSeisForEvent(ev);
 }
 
 /* ================================================================
@@ -4766,7 +4706,7 @@ async function hsitRender(fit,force){
     mapEl.hidden=true;stats.innerHTML='';list.innerHTML='';last.hidden=false;
     last.innerHTML=`<img alt="Mappa delle segnalazioni arrivate nell'ultima ora" src="${HSIT_LASTHOUR}?t=${Math.floor(Date.now()/60000)}">
       <p class="felt-p">Comuni da cui sono arrivati questionari nell'ultima ora, per qualsiasi terremoto. Si aggiorna ogni minuto.</p>`;
-    upd.textContent='Aggiornata alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    upd.textContent='Aggiornata alle '+new Date().toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'});
     return;
   }
   last.hidden=true;mapEl.hidden=false;
@@ -4796,7 +4736,7 @@ async function hsitRender(fit,force){
   });
   if(fit&&b.length>1)_hsMap.fitBounds(b,{padding:[24,24],maxZoom:10});
   stats.innerHTML=`<div><b>${data.tot.toLocaleString('it-IT')}</b><span>questionari</span></div><div><b>${data.mdps.length}</b><span>comuni</span></div><div><b>${Math.round(data.far)} km</b><span>più lontano</span></div>`;
-  upd.textContent=data.upd?'Elaborata da HSIT alle '+new Date(data.upd).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' del '+new Date(data.upd).toLocaleDateString('it-IT'):'';
+  upd.textContent=data.upd?'Elaborata da HSIT alle '+new Date(data.upd).toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'})+' del '+new Date(data.upd).toLocaleDateString('it-IT',{timeZone:'Europe/Rome'}):'';
   const mine=_hsitMine(data);
   list.innerHTML=data.mdps.slice().sort((x,y)=>y.I-x.I||x.dist-y.dist).slice(0,80).map(m=>`<div class="hs-row${mine===m?' me':''}">
     <span class="hs-i" style="background:${intColor(m.I)};color:${intInk(m.I)}">${intRoman(m.I)}</span>
@@ -4878,7 +4818,7 @@ function rsDraw(){
   /* tacche ogni 10 s dall'ora del terremoto */
   c.font='10.5px Inter,system-ui,sans-serif';c.fillStyle='#8A8075';c.strokeStyle='#EFE8DC';c.lineWidth=1;
   for(let s=0;ot+s*1000<=RS.t1;s+=10){const x=X(ot+s*1000);c.beginPath();c.moveTo(x,0);c.lineTo(x,g.h-20);c.stroke();
-    if(s%20===0)c.fillText(s===0?_hm(ot)+(new Date(ot).getSeconds()?':'+String(new Date(ot).getSeconds()).padStart(2,'0'):''):'+'+s+' s',x-(s===0?14:10),g.h-6);}
+    if(s%20===0)c.fillText(s===0?_hm(ot)+(new Date(ot).getUTCSeconds()?':'+String(new Date(ot).getUTCSeconds()).padStart(2,'0'):''):'+'+s+' s',x-(s===0?14:10),g.h-6);}
   RS.traces.forEach((tr,i)=>{
     const y0=i*g.rowH,mid=y0+g.rowH/2,amp=g.rowH*0.46;
     if(i){c.strokeStyle='#EFE8DC';c.beginPath();c.moveTo(0,y0);c.lineTo(g.w,y0);c.stroke();}
@@ -4935,6 +4875,15 @@ function addLegend(m){
   lg.addTo(m);
 }
 
+/* Ultima lista ricevuta, tenuta sul dispositivo: senza rete si vede quella, con l'ora a cui risale */
+function eqSalva(text){try{localStorage.setItem('itq_eq_last',JSON.stringify({at:Date.now(),text}));}catch(e){}}
+function eqLeggi(){try{const o=JSON.parse(localStorage.getItem('itq_eq_last')||'null');return o&&o.text?o:null;}catch(e){return null;}}
+function eqOffline(at){
+  const b=document.getElementById('eqOffline');b.hidden=!at;
+  if(at)b.querySelector('span').textContent='INGV non raggiungibile. Questi sono i terremoti salvati il '+_oraIt(at)+'.';
+}
+window.addEventListener('online',()=>{if(!document.getElementById('eqOffline').hidden)fetchEarthquakes();});
+let _eqReq=null;
 async function fetchEarthquakes(){
   const btn=document.getElementById('eqFetchBtn');
   const st=document.getElementById('eqStatus');
@@ -4943,7 +4892,9 @@ async function fetchEarthquakes(){
   st.textContent='Caricamento...';st.className='status';
   document.getElementById('eqList').innerHTML='<div class="lo"><span class="spin"></span>Scarico da INGV...</div>';
   document.getElementById('eqSumRow').style.display='none';
-  const ctrl=new AbortController();const tid=setTimeout(()=>ctrl.abort(),30000);
+  /* vale solo l'ultima richiesta: una risposta lenta non deve coprire quella nuova */
+  if(_eqReq)_eqReq.abort();
+  const ctrl=_eqReq=new AbortController();const tid=setTimeout(()=>ctrl.abort(),30000);
   try{
     const hours=Number(document.getElementById('eqPeriod').value);
     const minMag=Number(document.getElementById('eqMinMag').value);
@@ -4952,9 +4903,12 @@ async function fetchEarthquakes(){
     const fmt=d=>d.toISOString().slice(0,19);
     const url=buildUrl({start:fmt(start),end:fmt(end),minMag,geo,limit:2000});
     const resp=await fetch(url,{signal:ctrl.signal});
-    if(resp.status===204){eqData=[];renderEqView();st.textContent='Nessun evento.';st.className='status warn';return;}
+    if(_eqReq!==ctrl)return;
+    if(resp.status===204){eqOffline(null);eqData=[];renderEqView();st.textContent='Nessun evento.';st.className='status warn';return;}
     if(!resp.ok)throw new Error('HTTP '+resp.status);
     const text=await resp.text();
+    if(_eqReq!==ctrl)return;
+    eqSalva(text);eqOffline(null);
     eqData=parseEqText(text,maxD);
     eqData.forEach(ev=>knownIds.add(ev.id));
     /* Renderizza sempre la lista (applicando ricerca/ordinamento correnti) */
@@ -4963,10 +4917,18 @@ async function fetchEarthquakes(){
     drawTimeline(eqData,'tlCanvas','eq');
     st.textContent=`Caricati ${eqData.length} eventi.`;st.className='status ok';
   }catch(err){
-    st.textContent='Errore: '+err.message;st.className='status err';
+    if(_eqReq!==ctrl)return;
     console.error('fetchEarthquakes:',err);
+    const old=eqLeggi();
+    if(old){
+      eqData=parseEqText(old.text,maxD);renderEqView();updateProvSelect(eqData,'tlProv');drawTimeline(eqData,'tlCanvas','eq');
+      eqOffline(old.at);st.textContent='INGV non raggiungibile: mostro gli ultimi dati salvati.';st.className='status warn';
+    }else{
+      document.getElementById('eqList').innerHTML='<div class="lo" style="padding:40px 16px;text-align:center;color:var(--muted);">Non riesco a contattare l\'INGV. Controlla la connessione e riprova.</div>';
+      st.textContent='Errore: '+err.message;st.className='status err';
+    }
   }
-  finally{clearTimeout(tid);btn.disabled=false;}
+  finally{clearTimeout(tid);if(_eqReq===ctrl)btn.disabled=false;}
 }
 
 /* ================================================================
@@ -4983,9 +4945,9 @@ function initStMap(){
 }
 
 function initStDates(){
-  const to=new Date(),from=new Date(to-30*86400000);
-  document.getElementById('stTo').value=to.toISOString().slice(0,10);
-  document.getElementById('stFrom').value=from.toISOString().slice(0,10);
+  const to=Date.now();
+  document.getElementById('stTo').value=toLocal(to).slice(0,10);
+  document.getElementById('stFrom').value=toLocal(to-30*86400000).slice(0,10);
 }
 
 async function fetchStorico(){
@@ -4999,7 +4961,8 @@ async function fetchStorico(){
     const from=document.getElementById('stFrom').value;
     const to=document.getElementById('stTo').value;
     if(!from||!to)throw new Error('Imposta data inizio e fine.');
-    if(from>to)throw new Error('Data inizio successiva alla data fine.');
+    if(from>to)throw new Error('la data di inizio è dopo quella di fine.');
+    const t0=_romeDay(from),t1=_romeDay(to,true),u0=new Date(t0).toISOString().slice(0,19),u1=new Date(t1).toISOString().slice(0,19);
     const minMag=parseFloat(document.getElementById('stMinMag').value);
     const maxMag=parseFloat(document.getElementById('stMaxMag').value);
     const maxD=Number(document.getElementById('stMaxDepth').value);
@@ -5009,7 +4972,7 @@ async function fetchStorico(){
     let url;
     if(_stWhere==='rad'){
       if(!_stCenter)throw new Error('scegli la località al centro del cerchio.');
-      url=`${EQ_BASE}?format=text&starttime=${from}T00:00:00&endtime=${to}T23:59:59&orderby=time&limit=${limit}`;
+      url=`${EQ_BASE}?format=text&starttime=${u0}&endtime=${u1}&orderby=time&limit=${limit}`;
       url+=`&minmagnitude=${minMag}`;if(maxMag<10)url+=`&maximummagnitude=${maxMag}`;
       url+=`&latitude=${_stCenter.lat.toFixed(4)}&longitude=${_stCenter.lon.toFixed(4)}&maxradiuskm=${_stRadius}`;
     }else if(provF&&PROV_CENTER[provF]){
@@ -5017,12 +4980,12 @@ async function fetchStorico(){
          soffre del problema del limite eventi su scala nazionale */
       const[clat,clon,rkm]=PROV_CENTER[provF];
       const maxR=(rkm/111).toFixed(3);
-      url=`${EQ_BASE}?format=text&starttime=${from}T00:00:00&endtime=${to}T23:59:59&orderby=time&limit=10000`;
+      url=`${EQ_BASE}?format=text&starttime=${u0}&endtime=${u1}&orderby=time&limit=10000`;
       url+=`&minmagnitude=${minMag}`;
       if(maxMag<10) url+=`&maximummagnitude=${maxMag}`;
       url+=`&latitude=${clat}&longitude=${clon}&maxradius=${maxR}`;
     } else {
-      url=buildUrl({start:from+'T00:00:00',end:to+'T23:59:59',minMag,maxMag,geo,limit,maxDepth:maxD});
+      url=buildUrl({start:u0,end:u1,minMag,maxMag,geo,limit,maxDepth:maxD});
     }
     const resp=await fetch(url);
     if(resp.status===204){storicoData=[];renderList([],'stList',null);renderRegionTable([],'stRegTbl');stFeltRender();st.textContent='Nessun evento trovato.';st.className='status warn';btn.disabled=false;return;}
@@ -5038,7 +5001,7 @@ async function fetchStorico(){
     drawTimeline(storicoData,'stTlCanvas','st');
     const provLabel=provF?` in provincia di ${provF}`:_stWhere==='rad'?` entro ${_stRadius} km da ${_stCenter.name}`:'';
     st.textContent=`Trovati ${storicoData.length} eventi${provLabel}.`;st.className='status ok';
-    _stFeltFrom=Date.parse(from+'T00:00:00Z');_stFeltTo=Date.parse(to+'T23:59:59Z');
+    _stFeltFrom=t0;_stFeltTo=t1;
     stFeltRender();
   }catch(err){st.textContent='Errore: '+err.message;st.className='status err';}
   finally{btn.disabled=false;}
@@ -5151,7 +5114,7 @@ function stFeltChart(){
   ctx.textAlign='left';ctx.fillStyle='#5F574F';ctx.font='600 10.5px Inter,system-ui,sans-serif';ctx.fillText('avvertibile',w-pad.r-60,Y(3)-4);
   ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='center';
   const span=t1-t0,yr=span>3*365*864e5;
-  for(let k=0;k<=4;k++){const t=t0+span*k/4;ctx.fillText(new Date(t).toLocaleDateString('it-IT',yr?{year:'numeric'}:{day:'2-digit',month:'2-digit',year:'2-digit'}),Math.min(w-pad.r-18,Math.max(pad.l+18,X(t))),h-6);}
+  for(let k=0;k<=4;k++){const t=t0+span*k/4;ctx.fillText(new Date(t).toLocaleDateString('it-IT',yr?{timeZone:'Europe/Rome',year:'numeric'}:{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'2-digit'}),Math.min(w-pad.r-18,Math.max(pad.l+18,X(t))),h-6);}
   const pts=_stFeltPts.slice().sort((a,b)=>a.I-b.I);
   for(const p of pts){const x=X(p.t),y=Y(p.I),r=Math.max(2.5,Math.min(8,1.4*p.ev.mag));
     ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=intColor(p.I);ctx.fill();ctx.lineWidth=p.i===_stSel?2.5:1.2;ctx.strokeStyle=p.i===_stSel?'#1C1917':'rgba(28,25,23,.6)';ctx.stroke();p.x=x;p.y=y;p.r=r;}
@@ -5496,7 +5459,7 @@ function _labAxisX(ctx,w,h,R,pad){
   ctx.fillStyle='#5F574F';ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='center';
   const span=R.to-R.from,yr=span>2.5*365*864e5;
   for(let k=0;k<=4;k++){const t=R.from+span*k/4,x=pad.l+(w-pad.l-pad.r)*k/4;
-    ctx.fillText(new Date(t).toLocaleDateString('it-IT',yr?{year:'numeric'}:{month:'short',year:'2-digit'}),Math.min(w-pad.r-16,Math.max(pad.l+16,x)),h-6);}
+    ctx.fillText(new Date(t).toLocaleDateString('it-IT',yr?{timeZone:'Europe/Rome',year:'numeric'}:{timeZone:'Europe/Rome',month:'short',year:'2-digit'}),Math.min(w-pad.r-16,Math.max(pad.l+16,x)),h-6);}
 }
 function _labGridY(ctx,w,h,pad,vals,fmt,Y){
   ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='right';
@@ -5745,8 +5708,8 @@ function renderSwarmList(swarms){
     const dateRange=s.monthLabel
       ? s.monthLabel
       : (d0.toDateString()===d1.toDateString()
-          ? d0.toLocaleDateString('it-IT')
-          : d0.toLocaleDateString('it-IT')+' → '+d1.toLocaleDateString('it-IT'));
+          ? d0.toLocaleDateString('it-IT',{timeZone:'Europe/Rome'})
+          : d0.toLocaleDateString('it-IT',{timeZone:'Europe/Rome'})+' → '+d1.toLocaleDateString('it-IT',{timeZone:'Europe/Rome'}));
     html+=`<div class="sw-card" onclick="focusSwarm(${i})">
       <div class="sw-top">
         <span class="sw-label ${s.isSeq?'seq':'swarm'}">${s.label}</span>
@@ -5754,8 +5717,8 @@ function renderSwarmList(swarms){
       </div>
       <div class="sw-place">${s.place}</div>
       <div class="sw-meta">
-        <span>📅 ${dateRange}</span>
-        <span>🔢 ${s.count} eventi</span>
+        <span>${dateRange}</span>
+        <span>${s.count} eventi</span>
       </div>
     </div>`;
   });
@@ -5860,8 +5823,8 @@ async function refreshHcRecent(silent){
     if(r.ok && r.status!==204){
       const evs=parseEqText(await r.text(),999);
       HC_RECENT=evs.map(ev=>{
-        const d=new Date(ev.time);
-        return {y:d.getUTCFullYear(),mo:d.getUTCMonth()+1,da:d.getUTCDate(),
+        const p=_romeParts(ev.time);
+        return {y:+p.year,mo:+p.month,da:+p.day,
           area:ev.place,lat:ev.lat,lon:ev.lon,mw:ev.mag,src:'INGV'};
       });
     } else if(r.status===204){ HC_RECENT=[]; }
@@ -6021,21 +5984,21 @@ async function saveNotifPrefsBtn(){
       const ok=await syncPrefsToFirestore();
       if(status){
         status.textContent= ok
-          ? '✅ Preferenze salvate (dispositivo + cloud).'
-          : '⚠️ Salvate sul dispositivo, ma la sincronizzazione cloud è fallita. Riprova.';
+          ? 'Salvato, su questo dispositivo e nel tuo account.'
+          : 'Salvato solo su questo dispositivo: il tuo account non risponde. Riprova.';
         status.style.color= ok ? '#047857' : '#B42318';
       }
     } else {
       if(status){
-        status.textContent='✅ Preferenze salvate sul dispositivo. Accedi con Google per sincronizzarle anche nel cloud (necessario per le notifiche push con app chiusa).';
+        status.textContent='Salvato su questo dispositivo. Per ricevere le notifiche con l\'app chiusa accedi con Google.';
         status.style.color='#047857';
       }
     }
     _notifDirty=false;
   }catch(e){
-    if(status){status.textContent='❌ Errore nel salvataggio: '+e.message;status.style.color='#B42318';}
+    if(status){status.textContent='Non sono riuscito a salvare: '+e.message;status.style.color='#B42318';}
   }finally{
-    if(btn){btn.disabled=false;btn.textContent='💾 Salva modifiche';}
+    if(btn){btn.disabled=false;btn.textContent='Salva modifiche';}
   }
 }
 /* loadNotifPrefs definita sopra nel boot block */
@@ -6044,8 +6007,8 @@ function updatePermBtn(){
   const b=document.getElementById('notifPermBtn');
   if(!b||typeof Notification==='undefined')return;
   const p=Notification.permission;
-  if(p==='granted'){b.textContent='✓ Notifiche abilitate';b.style.background='rgba(34,197,94,0.2)';b.style.color='#15803D';b.disabled=true;}
-  else if(p==='denied'){b.textContent='✗ Permesso negato (impostazioni browser)';b.style.background='rgba(239,68,68,0.12)';b.style.color='#B42318';b.disabled=false;}
+  if(p==='granted'){b.textContent='Notifiche permesse';b.style.background='rgba(34,197,94,0.2)';b.style.color='#15803D';b.disabled=true;}
+  else if(p==='denied'){b.textContent='Permesso negato: cambialo nelle impostazioni del telefono';b.style.background='rgba(239,68,68,0.12)';b.style.color='#B42318';b.disabled=false;}
   else{b.textContent='Richiedi permesso notifiche';b.style.background='';b.style.color='';b.disabled=false;}
 }
 async function askNotifPerm(){
@@ -6081,7 +6044,9 @@ async function quietRefresh(){
     const url=buildUrl({start:fmt(start),end:fmt(end),minMag,geo,limit:2000});
     const resp=await fetch(url,{signal:ctrl.signal});
     if(!resp||!resp.ok)return;
-    const evs=parseEqText(await resp.text(),maxD);
+    const text=await resp.text();if(text.trim())eqSalva(text);
+    const evs=parseEqText(text,maxD);
+    if(!document.getElementById('eqOffline').hidden){eqOffline(null);eqData=evs;renderEqView();}
     const newEvs=evs.filter(ev=>!knownIds.has(ev.id));
     if(!newEvs.length)return;
     const toNotif=[];
@@ -6092,7 +6057,7 @@ async function quietRefresh(){
       /* raggruppa: un solo avviso con riepilogo */
       const maxEv=toNotif.reduce((a,b)=>b.mag>a.mag?b:a);
       const magList=toNotif.map(e=>'M'+e.mag.toFixed(1)).join(', ');
-      try{new Notification('⚡ '+toNotif.length+' nuovi terremoti rilevati',{
+      try{new Notification(toNotif.length+' nuovi terremoti',{
         body:'Più forte: M'+maxEv.mag.toFixed(1)+' — '+maxEv.place+' ('+magList+')',
         tag:'itq_batch_'+Date.now()});}catch(e){}
     }
@@ -6113,7 +6078,8 @@ function shouldNotif(ev){
   if(fl>0&&userLat!=null&&feltIntensity(ev.mag,ev.depth,haverDist(userLat,userLon,ev.lat,ev.lon))>=fl-0.5)return true;
   if(ev.mag<notifNum('notifMag',3))return false;
   const p=document.getElementById('notifProv').value.trim().toUpperCase();
-  if(p){const ep=extractProv(ev.place);if(!ep||ep!==p)return false;}
+  /* in mare e sui vulcani l'INGV non scrive la sigla: vale la distanza dal capoluogo */
+  if(p){const ep=extractProv(ev.place),pc=PROV_CENTER[p];if(ep?ep!==p:!pc||haverDist(pc[0],pc[1],ev.lat,ev.lon)>pc[2])return false;}
   const maxDist=notifNum('notifDist',0);
   if(maxDist>0){
     /* Se l'utente ha impostato un raggio ma il GPS non è disponibile,
@@ -6127,13 +6093,13 @@ function shouldNotif(ev){
   return true;
 }
 function sendNotif(ev){
-  const title='🔴 Terremoto M'+ev.mag.toFixed(1);
+  const title='Terremoto M'+ev.mag.toFixed(1);
   const felt=userLat!=null?feltIntensity(ev.mag,ev.depth,haverDist(userLat,userLon,ev.lat,ev.lon)):null;
   const opts={
-    body:ev.place+(felt!=null&&felt>=1.5?'\nA casa tua: '+feltTitle(felt).toLowerCase()+' (intensità '+intRoman(felt)+')':'')+'\n'+ev.time.replace('T',' ').slice(0,19)+' UTC · '+ev.depth.toFixed(0)+' km',
+    body:ev.place+(felt!=null&&felt>=1.5?'\nA casa tua: '+feltTitle(felt).toLowerCase()+' (intensità '+intRoman(felt)+')':'')+'\n'+_oraIt(ev.time)+' · '+ev.depth.toFixed(0)+' km',
     icon:'./icon-192.png',
-    tag:ev.id,
-    data:{url:'./'}
+    tag:'ev_'+ev.id,
+    data:{url:'./#evento@'+encodeURIComponent(ev.id)}
   };
   /* Usa sempre showNotification via SW: stessa origine delle notifiche FCM,
      così il browser rimpiazza la push FCM con questa (stesso tag) invece di mostrarne due */
@@ -6176,10 +6142,13 @@ async function openSeisForEvent(ev){
     networkSelect.value='IV';chCache.clear();stations=[];
   }
   if(!stations.length)await loadNetwork();
-  const near=findNearest(ev.lat,ev.lon);
+  setStatus('Cerco la stazione più vicina che ha registrato la scossa…');
+  const conDati=await espVicinaConDati(ev);
+  const near=conDati||findNearest(ev.lat,ev.lon);
   if(!near){setStatus('Nessuna stazione trovata.','err');return;}
   stationSelect.value=near.code;
   await populateChannels(near.code);
+  if(conDati&&[...channelSelect.options].some(o=>o.value===conDati.cha))channelSelect.value=conDati.cha;
   const evT=new Date(ev.time);
   // Arrotonda al minuto pieno: se l'evento è alle 16:57:42 →
   // inizio 16:55:00, fine 17:05:00 (sempre secondi esatti, no troncamenti)
@@ -6198,68 +6167,7 @@ async function openSeisForEvent(ev){
 /* ================================================================
    MINISEED PARSER
 ================================================================ */
-const MiniSEED=(()=>{
-  const u16=(b,o)=>(b[o]<<8)|b[o+1];
-  const u32=(b,o)=>((b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3])>>>0;
-  const i32=(b,o)=>{const v=u32(b,o);return v>=0x80000000?v-0x100000000:v;};
-  const i16=(b,o)=>{const v=u16(b,o);return v>=0x8000?v-0x10000:v;};
-  const f32=(b,o)=>{const dv=new DataView(new ArrayBuffer(4));dv.setUint32(0,u32(b,o));return dv.getFloat32(0);};
-  function steim(w,enc){
-    const out=[];let last=i32(w,4);out.push(last);
-    for(let fi=0;fi<w.length/64;fi++){
-      const cn=u32(w,fi*64);
-      for(let ww=1;ww<16;ww++){
-        const nb=(cn>>>(30-ww*2))&3;if(!nb)continue;
-        const off=fi*64+ww*4;
-        if(enc===10){
-          if(nb===1)for(let i=0;i<4;i++){const d=w[off+i]>127?w[off+i]-256:w[off+i];last+=d;out.push(last);}
-          else if(nb===2)for(let i=0;i<2;i++){last+=i16(w,off+i*2);out.push(last);}
-          else if(nb===3){last+=i32(w,off);out.push(last);}
-        }else{
-          const word=u32(w,off);const dn=(word>>>30)&3;let ds=[];
-          if(dn===0){let v=word&0x3fffffff;if(v&0x20000000)v-=0x40000000;ds=[v];}
-          else if(dn===1)for(let i=1;i>=0;i--){let v=(word>>>(i*15))&0x7fff;if(v&0x4000)v-=0x8000;ds.push(v);}
-          else if(dn===2)for(let i=2;i>=0;i--){let v=(word>>>(i*10))&0x3ff;if(v&0x200)v-=0x400;ds.push(v);}
-          else for(let i=4;i>=0;i--){let v=(word>>>(i*6))&0x3f;if(v&0x20)v-=0x40;ds.push(v);}
-          for(const d of ds){last+=d;out.push(last);}
-        }
-      }
-    }
-    return out;
-  }
-  function parseRec(buf,off){
-    const b=new Uint8Array(buf,off);
-    const net=String.fromCharCode(...b.slice(18,20)).replace(/\0/g,'').trim();
-    const sta=String.fromCharCode(...b.slice(8,13)).replace(/\0/g,'').trim();
-    const cha=String.fromCharCode(...b.slice(15,18)).replace(/\0/g,'').trim();
-    const yr=u16(b,20),doy=u16(b,22),hr=b[24],mn=b[25],sc=b[26],tms=u16(b,28);
-    const startMs=Date.UTC(yr,0,1)+(doy-1)*86400000+hr*3600000+mn*60000+sc*1000+tms/10;
-    const nS=u16(b,30),sf=i16(b,32),sm=i16(b,34);
-    let sr=0;
-    if(sf>0&&sm>0)sr=sf*sm;else if(sf>0&&sm<0)sr=sf/-sm;
-    else if(sf<0&&sm>0)sr=sm/-sf;else if(sf<0&&sm<0)sr=1/(sf*sm);
-    const doff=u16(b,44),fb=u16(b,46);
-    let enc=11,rl=4096;
-    if(fb>0&&fb<256){const bt=u16(b,fb);if(bt===1000){enc=b[fb+4];rl=1<<b[fb+6];}}
-    const db=new Uint8Array(buf,off+doff,rl-doff);let s=[];
-    if(enc===10||enc===11)s=steim(db,enc).slice(0,nS);
-    else if(enc===3)for(let i=0;i<nS;i++)s.push(i32(db,i*4));
-    else if(enc===1)for(let i=0;i<nS;i++)s.push(i16(db,i*2));
-    else if(enc===4)for(let i=0;i<nS;i++)s.push(f32(db,i*4));
-    return{net,sta,cha,startMs,sr,nS,s,rl};
-  }
-  function parse(ab){
-    const segs=[];let off=0;
-    while(off+256<=ab.byteLength){
-      try{const r=parseRec(ab,off);if(!r||r.rl<256||r.rl>65536)break;segs.push(r);off+=r.rl;}
-      catch(e){break;}
-    }
-    if(!segs.length)return null;
-    const f=segs[0];
-    return{network:f.net,station:f.sta,channel:f.cha,startMs:f.startMs,sampleRate:f.sr,samples:segs.flatMap(s=>s.s)};
-  }
-  return{parse};
-})();
+/* la lettura dei dati (MiniSEED) è in miniseed.js */
 
 /* ================================================================
    SISMOGRAMMI APP
@@ -6303,15 +6211,13 @@ let map,stationMarkers=[],stations=[],chCache=new Map();
 
 function logMsg(msg,type=''){
   const d=document.createElement('div');d.className=type;
-  d.textContent='['+new Date().toLocaleTimeString('it-IT')+'] '+msg;
+  d.textContent='['+new Date().toLocaleTimeString('it-IT',{timeZone:'Europe/Rome'})+'] '+msg;
   logEl.prepend(d);
 }
 function setStatus(t,type=''){statusEl.textContent=t;statusEl.className='status '+type;}
 
-function toLocal(date){
-  const p=n=>String(n).padStart(2,'0');
-  return`${date.getUTCFullYear()}-${p(date.getUTCMonth()+1)}-${p(date.getUTCDate())}T${p(date.getUTCHours())}:${p(date.getUTCMinutes())}`;
-}
+/* campi data del sismogramma: ora italiana */
+function toLocal(date){const p=_romeParts(+date);return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;}
 function updateDefaultRange(){
   const end=new Date(),h=Number(hoursInput.value||24);
   startInput.value=toLocal(new Date(end-h*3600000));
@@ -6345,8 +6251,8 @@ function _fmtAmp(v){
   return (v>0?'+':v<0?'−':'')+t;
 }
 function _hm(ms,sec){
-  const d=new Date(ms),p=n=>String(n).padStart(2,'0');
-  return p(d.getHours())+':'+p(d.getMinutes())+(sec?':'+p(d.getSeconds()):'');
+  const p=_romeParts(ms);
+  return p.hour+':'+p.minute+(sec?':'+p.second:'');
 }
 /* Inviluppo min/max di una riga di campioni, una colonna per pixel */
 function _envelope(ctx,data,a,b,x0,pW,Y){
@@ -6503,9 +6409,9 @@ function openSeisViewer(){
   const place=sta?(_staPlace[sta.network+'.'+sta.code]||_titleCase(sta.name)):'';
   document.getElementById('svTitle').textContent=code+(place?' · '+place:'');
   const t0=lastPlot.startMs,t1=t0+(d.length-1)/lastPlot.effectiveSR*1000;
-  const dd=new Date(t0).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const dd=new Date(t0).toLocaleDateString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric'});
   const dir={Z:'Su e giù',N:'Nord-Sud',E:'Est-Ovest'}[chan.slice(-1)]||'';
-  document.getElementById('svSub').textContent=(dir?dir+' ('+chan+') · ':chan+' · ')+dd+' · '+_hm(t0)+'–'+_hm(t1)+' (ora locale)';
+  document.getElementById('svSub').textContent=(dir?dir+' ('+chan+') · ':chan+' · ')+dd+' · '+_hm(t0)+'–'+_hm(t1)+' (ora italiana)';
   SV.a=0;SV.b=d.length;SV.cur=null;SV.ovMax=0;SV.dayMin=_svDefaultDayMin();
   document.getElementById('seisViewer').hidden=false;document.body.classList.add('sv-on');
   window._svOpen=true;
@@ -6695,7 +6601,7 @@ function updateMeta(extra={}){
   const items=[
     ['Rete',sta.network],['Stazione',sta.code],['Nome',sta.name||'-'],
     ['Lat',sta.lat],['Lon',sta.lon],['Canale',channelSelect.value||'-'],
-    ['Inizio UTC',extra.start||'-'],['Fine UTC',extra.end||'-'],
+    ['Inizio',extra.start?_oraIt(extra.start):'-'],['Fine',extra.end?_oraIt(extra.end):'-'],
     ['Campioni mostrati',extra.shown||'-'],['Campioni originali',extra.orig||'-'],
   ];
   metaGrid.innerHTML=items.map(([k,v])=>`<div class="mc"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
@@ -6820,7 +6726,10 @@ async function loadNetwork(){
   finally{generateBtn.disabled=false;}
 }
 
-function isoUTC(v){return v?new Date(v+':00Z').toISOString():null;}
+/* ora italiana scritta nel campo → istante UTC da chiedere all'INGV */
+function isoUTC(v){const m=/^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(v||'');return m?new Date(romeMs(+m[1],+m[2],+m[3],+m[4],+m[5])).toISOString():null;}
+/* giorno italiano (inizio o fine) → istante */
+function _romeDay(v,fine){const[y,m,d]=v.split('-').map(Number);return romeMs(y,m,d,fine?23:0,fine?59:0,fine?59:0);}
 function downsample(a,max){
   if(a.length<=max)return a;
   const s=a.length/max;return Array.from({length:max},(_,i)=>a[Math.floor(i*s)]);
@@ -6885,7 +6794,7 @@ function applyFilters(samples,sr){
     const fh=parseFloat(document.getElementById('freqMaxInput').value)||3;
     const ord=parseInt(document.getElementById('cornersInput').value)||4;
     if(fl<fh){s=bandpass(s,sr,fl,fh,ord);logMsg(`Bandpass ${fl}–${fh} Hz`,'ok');}
-    else logMsg('⚠ freq min≥max, saltato','warn');
+    else logMsg('freq min≥max, saltato','warn');
   }
   const f=parseInt(document.getElementById('decimateInput').value)||1;
   let eSR=sr;
@@ -6922,14 +6831,14 @@ async function fetchWaveformAndPlot(){
     const resp=await fetch(url);if(!resp.ok)throw new Error('HTTP '+resp.status);
     const ab=await resp.arrayBuffer();logMsg('Byte: '+ab.byteLength,'ok');
     const res=MiniSEED.parse(ab);
-    if(!res||!res.samples.length)throw new Error('Nessun campione MiniSEED');
+    if(!res||!res.samples.length)throw new Error('questa stazione non ha dati per l\'orario scelto. Prova con un\'altra.');
     logMsg('SR: '+res.sampleRate+' Hz','ok');
     const{filtered,effectiveSR}=applyFilters(res.samples,res.sampleRate);
     const title=`${net}.${sta.code}..${ch}`;
     lastPlot={filtered,effectiveSR,startMs:res.startMs,title,raw:res.samples,rawSR:res.sampleRate};
     renderMode();
     updateMeta({start:s0,end:s1,shown:filtered.length,orig:res.samples.length});
-    setStatus(`OK · ${res.samples.length} camp. → ${filtered.length} filtrati (${effectiveSR.toFixed(1)} Hz).`,'ok');
+    setStatus(`OK · ${res.samples.length} camp. → ${filtered.length} filtrati (${effectiveSR.toFixed(1)} Hz).${res.buchiSec>=1?` Mancano ${Math.round(res.buchiSec)} secondi di dati: lì vedi una linea dritta.`:''}`,res.buchiSec>=1?'warn':'ok');
   }catch(e){drawEmpty('Errore');setStatus('Errore: '+e.message,'err');logMsg(e.message,'err');}
   finally{generateBtn.disabled=false;}
 }
@@ -6961,7 +6870,7 @@ function stopMonitor(){
   const g=document.getElementById('monGq');if(g)g.innerHTML='';   /* ferma video e consumo dati */
   GQ.player=null;GQ.ready=false;GQ.playing=false;
 }
-function monTick(){const c=document.getElementById('monClock');if(c)c.textContent=new Date().toLocaleTimeString('it-IT');gqShowAt();}
+function monTick(){const c=document.getElementById('monClock');if(c)c.textContent=new Date().toLocaleTimeString('it-IT',{timeZone:'Europe/Rome'});gqShowAt();}
 function monLoadGq(){
   /* Il lettore viene creato direttamente dai comandi ufficiali di YouTube (IFrame API):
      così i comandi per spostarsi nel video sono collegati con certezza. */
@@ -7096,7 +7005,18 @@ function gqYtLink(pos){
 function _navHash(h){
   const m=/^monitor@(\d{12,14})$/.exec(h||'');
   if(m){gqReplay(+m[1],'stima provvisoria',+m[1]);return;}
+  const ev=/^evento@([\w:.\/-]{1,80})$/.exec(h||'');
+  if(ev){goSection('terremoti');openEvById(ev[1]);return;}
   goSection(h||'terremoti');
+}
+/* dalla notifica: apre la scheda del terremoto */
+async function openEvById(id){
+  let e=eqData.find(x=>x.id===id);
+  if(!e)try{
+    const r=await fetch(`${EQ_BASE}?format=text&eventid=${encodeURIComponent(id)}`,{signal:AbortSignal.timeout(15000)});
+    if(r.ok&&r.status!==204)e=parseEqText(await r.text())[0];
+  }catch(err){}
+  if(e)openEvDetail(e);else showToast('Non riesco ad aprire questo terremoto. Riprova tra poco.');
 }
 function monRenderProv(){
   const el=document.getElementById('monProv');if(!el)return;
@@ -7448,8 +7368,8 @@ function initFmMap(){
 
 function initFmDates(){
   const to=new Date(),from=new Date(to-90*86400000);
-  document.getElementById('fmTo').value=to.toISOString().slice(0,10);
-  document.getElementById('fmFrom').value=from.toISOString().slice(0,10);
+  document.getElementById('fmTo').value=toLocal(to).slice(0,10);
+  document.getElementById('fmFrom').value=toLocal(from).slice(0,10);
   if(typeof syncFmChips==='function')syncFmChips();
 }
 /* ================================================================
@@ -7514,8 +7434,8 @@ function syncFmChips(){
 }
 function pickFmDays(days){
   const to=new Date(),from=new Date(to-days*86400000);
-  document.getElementById('fmTo').value=to.toISOString().slice(0,10);
-  document.getElementById('fmFrom').value=from.toISOString().slice(0,10);
+  document.getElementById('fmTo').value=toLocal(to).slice(0,10);
+  document.getElementById('fmFrom').value=toLocal(from).slice(0,10);
   syncFmChips();
 }
 function pickFmMag(m){document.getElementById('fmMinMag').value=m;syncFmChips();}
@@ -7536,39 +7456,13 @@ const FM_QML_BASE='https://webservices.ingv.it/fdsnws/event/1/query';
 
 /* Restituisce sempre { text: string } — gestisce sia proxy raw che json-wrapper */
 async function _fmFetch(ingvUrl){
-  /* 1) Diretta */
-  try{
-    const r=await fetch(ingvUrl,{signal:AbortSignal.timeout(12000)});
-    if(r.ok||r.status===204){return {text:await r.text()};}
-  }catch(e){console.warn('FM direct blocked:',e.message);}
-
-  /* 2) corsproxy.io (raw) */
-  try{
-    const r=await fetch('https://corsproxy.io/?'+encodeURIComponent(ingvUrl),
-      {signal:AbortSignal.timeout(15000)});
-    if(r.ok){console.info('FM via corsproxy.io');return {text:await r.text()};}
-  }catch(e){console.warn('corsproxy.io failed:',e.message);}
-
-  /* 4) allorigins /get */
-  try{
-    const r=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent(ingvUrl),
-      {signal:AbortSignal.timeout(18000)});
-    if(r.ok){
-      const j=await r.json();
-      if(j&&j.contents&&j.contents.length>50){
-        console.info('FM via allorigins /get');return {text:j.contents};
-      }
-    }
-  }catch(e){console.warn('allorigins /get failed:',e.message);}
-
-  /* 4) thingproxy (raw) */
-  try{
-    const r=await fetch('https://thingproxy.freeboard.io/fetch/'+ingvUrl,
-      {signal:AbortSignal.timeout(18000)});
-    if(r.ok){console.info('FM via thingproxy');return {text:await r.text()};}
-  }catch(e){console.warn('thingproxy failed:',e.message);}
-
-  throw new Error('CORS_BLOCKED');
+  for(let k=0;;k++){
+    try{
+      const r=await fetch(ingvUrl,{signal:AbortSignal.timeout(30000)});
+      if(r.ok)return {text:r.status===204?'':await r.text()};
+      throw new Error('HTTP '+r.status);
+    }catch(e){if(k)throw e;await new Promise(r=>setTimeout(r,1500));}
+  }
 }
 
 /* Scarica i meccanismi a blocchi di un anno: INGV restituisce tutti gli eventi
@@ -7582,7 +7476,7 @@ async function fetchFocalMechanisms(){
   const maxMag=document.getElementById('fmMaxMag').value;
   const limit=Number(document.getElementById('fmLimit').value)||0;
   if(!from||!to){st.textContent='Inserisci le date.';st.className='status warn';return;}
-  const t0=new Date(from+'T00:00:00Z'),t1=new Date(to+'T23:59:59Z');
+  const t0=new Date(_romeDay(from)),t1=new Date(_romeDay(to,true));
   if(t0>t1){st.textContent='La data di inizio è dopo quella di fine.';st.className='status warn';return;}
   const chunks=[];
   for(let a=new Date(t0);a<t1;){
@@ -7591,7 +7485,7 @@ async function fetchFocalMechanisms(){
   }
   chunks.reverse();
   document.getElementById('fmList').innerHTML='<div class="lo"><span class="spin"></span>Contatto INGV...</div>';
-  const all=[],seen=new Set();let blocked=false,errs=0;
+  const all=[],seen=new Set();let errs=0;
   try{
     for(let i=0;i<chunks.length;i++){
       st.textContent=chunks.length>1?`Scarico ${chunks[i][0].slice(0,4)}… (${i+1}/${chunks.length}) · ${all.length} meccanismi finora`:'Caricamento...';
@@ -7604,20 +7498,14 @@ async function fetchFocalMechanisms(){
         if(xml&&xml.trim().length>10){
           parseFmQuakeml(new DOMParser().parseFromString(xml,'text/xml')).forEach(ev=>{if(!seen.has(ev.id)){seen.add(ev.id);all.push(ev);}});
         }
-      }catch(e){if(e.message==='CORS_BLOCKED'){blocked=true;break;}errs++;}
+      }catch(e){errs++;}
       if(limit&&all.length>=limit)break;
     }
   }finally{}
-  if(blocked&&!all.length){
-    st.textContent='Proxy non disponibile.';st.className='status err';
-    renderFmEmpty('<b>Connessione bloccata (CORS)</b><br><small style="color:var(--muted)">Consulta direttamente '
-      +'<a href="https://terremoti.ingv.it/tdmt" target="_blank" style="color:#f87171">terremoti.ingv.it/tdmt</a>.</small>');
-    return;
-  }
   all.sort((x,y)=>y.time.localeCompare(x.time));
   fmData=limit?all.slice(0,limit):all;
   if(!fmData.length){
-    renderFmEmpty('Nessun meccanismo focale trovato nel periodo.'
+    renderFmEmpty(errs?'Il servizio INGV non risponde. Riprova tra qualche minuto.':'Nessun meccanismo focale trovato nel periodo.'
       +'<br><small style="color:var(--muted)">INGV calcola i meccanismi (TDMT) solo per eventi significativi, di solito M&ge;3.5.</small>');
     st.textContent=errs?'Errore nel download da INGV.':'0 soluzioni.';st.className='status warn';
     document.getElementById('fmSumRow').style.display='none';
@@ -7671,7 +7559,7 @@ function fmPopupHtml(ev){
   const np2=!isNaN(ev.strike2)?ev.strike2.toFixed(0)+'/'+ev.dip2.toFixed(0)+'/'+ev.rake2.toFixed(0):'N/D';
   return '<div style="font-family:sans-serif;min-width:200px;">'
     +'<b style="font-size:14px">'+ev.place+'</b><br>'
-    +'<span style="font-size:12px;color:#6B6259">'+ev.time.replace('T',' ').slice(0,19)+' UTC</span>'
+    +'<span style="font-size:12px;color:#6B6259">'+_oraIt(ev.time,true)+'</span>'
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">'
     +'<div style="background:rgba(28,25,23,.06);border:1px solid rgba(148,163,209,.18);border-radius:7px;padding:5px 9px;">'
     +'<div style="font-size:9px;color:#6B6259;text-transform:uppercase">Magnitudo</div>'
@@ -7713,7 +7601,7 @@ function _fmItemHtml(ev,i){
   return '<div class="fm-list-item" onclick="focusFmMarker('+i+')">'
     +'<img src="'+_bbUrl(ev.strike,ev.dip,ev.rake,32)+'" width="32" height="32" class="bb-icon" alt=""><div>'
     +'<div style="font-weight:600;font-size:13px">'+ev.place+'</div>'
-    +'<div class="fm-meta">'+ev.time.replace('T',' ').slice(0,16)+' UTC &middot; '+ev.depth.toFixed(0)+' km</div>'
+    +'<div class="fm-meta">'+_oraIt(ev.time)+' &middot; '+ev.depth.toFixed(0)+' km</div>'
     +'<div class="fm-meta" style="margin-top:2px">NP1: '+ev.strike.toFixed(0)+'&deg;/'+ev.dip.toFixed(0)+'&deg;/'+ev.rake.toFixed(0)+'&deg;</div>'
     +'</div><div class="fm-mag">'+ev.mag.toFixed(1)+'</div></div>';
 }
@@ -7826,41 +7714,6 @@ function pickFirst(ratio, threshold, startIdx=0){
 /* S-P time → distanza km */
 function spDist(sp_s){ return Math.max(0,sp_s*8.4); }
 
-/* ── FETCH INGV PAGE per STIMA PROVVISORIA ── */
-async function fetchStimaProv(){
-  const url='https://terremoti.ingv.it/';
-  /* prova proxy locale, poi allorigins */
-  for(const p of ['http://localhost:8080/ingvproxy?url=',
-                   'https://api.allorigins.win/get?url=']){
-    try{
-      const r=await fetch(p+encodeURIComponent(url),{signal:AbortSignal.timeout(15000)});
-      if(!r.ok) continue;
-      let html;
-      if(p.includes('allorigins')){const j=await r.json();html=j.contents||'';}
-      else html=await r.text();
-      return html;
-    }catch(e){}
-  }
-  return null;
-}
-
-function parseStimaProv(html){
-  if(!html) return null;
-  /* Cerca il pattern: STIMA PROVVISORIA ... prov/zona NOME */
-  const m=html.match(/STIMA\s+PROVVISORIA[^<]{0,300}?(?:prov\/zona|prov\.|zona)\s+([A-Za-zÀ-ɏ'\s]{3,30}?)(?:\s*[-<]|$)/i);
-  if(!m) return null;
-  const prov=m[1].trim().replace(/\s+/g,' ');
-  /* Estrai anche magnitude e orario se presenti */
-  const mag=html.match(/magnitud[ei][^2-9]*([2-9][\.,]\d)/i);
-  const ora=html.match(/ore\s+(\d{2}:\d{2})/i);
-  return{
-    prov,
-    mag: mag?mag[1]:null,
-    ora: ora?ora[1]:null,
-    raw: m[0].slice(0,120)
-  };
-}
-
 /* ── MONITOR ── */
 function startLocMonitor(){
   if(locPollTimer) clearInterval(locPollTimer);
@@ -7876,19 +7729,19 @@ function stopLocMonitor(){
   document.getElementById('locAlertBox').style.display='none';
 }
 async function pollLocOnce(){
-  const html=await fetchStimaProv();
-  const result=parseStimaProv(html);
+  const items=await _provFetch(),it=items&&items[0];
+  const result=it?{prov:String(it.region||''),mag:it.mag_min!=null?it.mag_min+'–'+it.mag_max:null,ora:it.time_it}:null;
   const box=document.getElementById('locAlertBox');
-  const now=new Date().toLocaleTimeString('it-IT');
+  const now=new Date().toLocaleTimeString('it-IT',{timeZone:'Europe/Rome'});
   if(result){
     box.style.display='block';
     document.getElementById('locAlertText').innerHTML=
-      `<b>${result.prov}</b>${result.mag?' · M ~'+result.mag:''}${result.ora?' · ore '+result.ora:''}<br><small style="opacity:.7">${result.raw}</small>`;
-    document.getElementById('locPollStatus').innerHTML='<span class="poll-dot active" id="pollDot"></span>⚡ STIMA PROVVISORIA attiva — '+now;
-    runLocAnalysis(result.prov, null);
+      `<b>${_esc(result.prov)}</b>${result.mag?' · magnitudo tra '+_esc(String(result.mag).replace('–',' e ')):''}${result.ora?' · ore '+_esc(result.ora):''}`;
+    document.getElementById('locPollStatus').innerHTML='<span class="poll-dot active" id="pollDot"></span>Stima provvisoria in corso — '+now;
+    if(result.prov)runLocAnalysis(result.prov, null);
   } else {
     box.style.display='none';
-    document.getElementById('locPollStatus').innerHTML='<span class="poll-dot active" id="pollDot"></span>Nessuna stima provvisoria — ultimo controllo '+now;
+    document.getElementById('locPollStatus').innerHTML='<span class="poll-dot active" id="pollDot"></span>'+(items?'Nessuna stima provvisoria':'Servizio non raggiungibile')+' — ultimo controllo '+now;
   }
 }
 
@@ -7936,7 +7789,7 @@ async function runLocAnalysis(provName, eventTimeStr){
   statusEl.textContent=`Trovate ${near.length} stazioni — scarico waveform...`;
 
   /* Finestra temporale: ultimi 10 minuti o intorno all'evento */
-  const end=eventTimeStr?new Date(eventTimeStr+'Z'):new Date();
+  const end=eventTimeStr?new Date(isoUTC(eventTimeStr)):new Date();
   const start=new Date(end.getTime()-10*60000);
   const fmt=d=>d.toISOString().slice(0,19);
 
@@ -7999,7 +7852,7 @@ async function runLocAnalysis(provName, eventTimeStr){
         tS=new Date(ms.startMs+pickS*1000/sr);
         const spStr=sp.toFixed(2)+'s → '+dist.toFixed(0)+' km';
         document.getElementById('pick_'+sta.code).innerHTML=
-          `P: ${tP.toUTCString().slice(17,25)} · S: ${tS.toUTCString().slice(17,25)}<br>S-P: ${spStr}`;
+          `P: ${_hm(+tP,true)} · S: ${_hm(+tS,true)}<br>S-P: ${spStr}`;
         results.push({sta,dist,tP,tS});
         /* cerchio sulla mappa */
         const circle=L.circle([sta.lat,sta.lon],{
@@ -8026,7 +7879,7 @@ async function runLocAnalysis(provName, eventTimeStr){
     const epi=gridSearchEpicenter(results);
     locEpiMarker=L.circleMarker([epi.lat,epi.lon],{
       radius:10,color:'#ef4444',fillColor:'#ef4444',fillOpacity:.85,weight:2.5
-    }).bindPopup('<b>📍 Stima epicentro</b>').addTo(locMap);
+    }).bindPopup('<b>Stima epicentro</b>').addTo(locMap);
     /* cerchio incertezza */
     const uncCircle=L.circle([epi.lat,epi.lon],{
       radius:epi.uncer*1000,color:'#ef4444',fillColor:'none',weight:1.5,dashArray:'4,6'
@@ -8117,7 +7970,7 @@ async function fetchChannels(staCode,net){
 /* ================================================================
    FIREBASE: AUTH + FIRESTORE + FCM
 ================================================================ */
-/* ⚠️ INSERISCI QUI LA TUA CONFIGURAZIONE FIREBASE */
+/* Configurazione Firebase (valori pubblici: i dati sono protetti dalle regole di Firestore) */
 const FIREBASE_CONFIG = {
   apiKey:            "AIzaSyBRpSLDgJmiOVEhQQoqBlJ8yDYq2WDawww",
   authDomain:        "italquake.firebaseapp.com",
@@ -8126,7 +7979,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "456621086487",
   appId:             "1:456621086487:web:1df98fb06d9e4bada20952"
 };
-/* ⚠️ VAPID key per FCM web push (Firebase Console → Cloud Messaging → Web Push certificates) */
+/* VAPID key per FCM web push (Firebase Console → Cloud Messaging → Web Push certificates) */
 const FCM_VAPID_KEY = "BHlHfgXtc8VSMY5QiMW429JTBGaLThNKHEWDak_k5MpUpEpIEMcOMR-zJqWLoaUENVbnAc-E9HJdyyqSqjr4Tnw";
 
 let _fb=null, _fbAuth=null, _fbDb=null, _fbMsg=null, _currentUser=null;
@@ -8160,7 +8013,7 @@ function initFirebase(){
          della notifica nativa (evita il doppio avviso con il service worker). */
       _fbMsg.onMessage(payload=>{
         const n=payload.notification||{};
-        if(n.title) showToast(`<strong>${n.title}</strong>${n.body?'<br>'+n.body:''}`,6000);
+        if(n.title) showToast(`<strong>${_esc(n.title)}</strong>${n.body?'<br>'+_esc(n.body).replace(/\n/g,'<br>'):''}`,8000);
       });
     }catch(e){ console.log('FCM non supportato in questo browser.'); }
     _fbAuth.onAuthStateChanged(user=>{
@@ -8180,7 +8033,7 @@ function updateAuthUI(){
     const name=_currentUser.displayName||_currentUser.email||'Utente';
     const email=_currentUser.email||'';
     const photo=_currentUser.photoURL||null;
-    if(statusEl) statusEl.innerHTML='✅ Connesso come <b>'+name+'</b>';
+    if(statusEl) statusEl.innerHTML='Connesso come <b>'+_esc(name)+'</b>';
     if(btnText) btnText.innerHTML='<span class="ic" style="font-size:15px;vertical-align:-2px;">'+IC.logout+'</span> Esci';
     /* Bottone header: foto profilo o emoji */
     if(hdrBtn){
@@ -8209,12 +8062,12 @@ function updateAuthUI(){
     else if(dist>0) notifDesc='Attive — M≥'+mag+', entro '+dist+' km';
     else notifDesc='Attive — M≥'+mag;
     document.getElementById('profileNotifStatus').textContent=notifDesc;
-    if(fcmStatus) fcmStatus.textContent='Push cloud disponibili. Attiva lo switch.';
+    if(fcmStatus) fcmStatus.textContent=document.getElementById('fcmEnabled').checked?'Attive.':'Disattivate.';
   } else {
     if(statusEl) statusEl.textContent='Non collegato.';
     if(btnText) btnText.innerHTML='<span class="ic" style="font-size:15px;vertical-align:-2px;">'+IC.user+'</span> Accedi con Google';
     if(hdrBtn){ hdrBtn.innerHTML='<span class="ic" style="font-size:18px;">'+IC.user+'</span>'; }
-    if(fcmStatus) fcmStatus.textContent='Accedi per attivare le notifiche push cloud.';
+    if(fcmStatus) fcmStatus.textContent='Prima accedi con Google.';
     const fcmChk=document.getElementById('fcmEnabled');
     if(fcmChk) fcmChk.checked=false;
   }
@@ -8295,7 +8148,7 @@ async function doLogout(){
    Restituisce true/false: il chiamante (es. il pulsante "Salva modifiche")
    ne ha bisogno per mostrare un esito affidabile invece di assumere sempre
    il successo. */
-async function syncPrefsToFirestore(){
+async function syncPrefsToFirestore(withToken){
   if(!_fbDb||!_currentUser) return false;
   try{
     const prefs={
@@ -8308,9 +8161,10 @@ async function syncPrefsToFirestore(){
       autoRefresh: document.getElementById('autoRefreshSel').value,
       userLat: userLat||null,
       userLon: userLon||null,
-      fcmToken: localStorage.getItem('itq_fcmToken')||null,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
+    /* solo se questo dispositivo ne ha uno: altrimenti salvando dal computer si spegnerebbero le notifiche del telefono */
+    const tok=localStorage.getItem('itq_fcmToken');if(tok&&withToken){prefs.fcmToken=tok;prefs.fcmOff=false;}
     await _fbDb.collection('users').doc(_currentUser.uid).set(prefs,{merge:true});
     return true;
   }catch(e){console.error('Firestore sync error:',e); return false;}
@@ -8344,8 +8198,53 @@ async function loadPrefsFromFirestore(){
     }
     /* Restore FCM toggle */
     const fcmChk=document.getElementById('fcmEnabled');
-    if(fcmChk&&d.fcmToken) fcmChk.checked=true;
+    if(fcmChk) fcmChk.checked=!!d.fcmToken;
+    if(!d.fcmOff)refreshFcm(d.fcmToken||null);
   }catch(e){console.error('Firestore load error:',e);}
+}
+
+/* Il codice che identifica il dispositivo ogni tanto cambia: se non lo si aggiorna le notifiche
+   smettono di arrivare senza alcun avviso. Si tocca solo se l'account usava proprio questo dispositivo. */
+async function refreshFcm(serverToken){
+  const mine=localStorage.getItem('itq_fcmToken');
+  if(!mine||!_fbMsg||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+  if(serverToken&&serverToken!==mine)return;
+  try{
+    const swReg=window._swReg||await navigator.serviceWorker.ready;
+    const t=await _fbMsg.getToken({vapidKey:FCM_VAPID_KEY,serviceWorkerRegistration:swReg});
+    if(t&&t!==serverToken){
+      localStorage.setItem('itq_fcmToken',t);
+      await _fbDb.collection('users').doc(_currentUser.uid).set({fcmToken:t},{merge:true});
+      document.getElementById('fcmEnabled').checked=true;
+    }
+  }catch(e){console.warn('Registrazione notifiche non aggiornata:',e.message);}
+}
+const PUSH_STATUS_URL='https://us-central1-italquake.cloudfunctions.net/statoNotifiche';
+async function loadPushStatus(){
+  const box=document.getElementById('pushStatus');
+  box.innerHTML='<div><span>Controllo in corso…</span></div>';
+  try{
+    const r=await fetch(PUSH_STATUS_URL,{signal:AbortSignal.timeout(12000),cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json(),ms=t=>t?Date.parse(t):0,ago=t=>{const m=Math.round((Date.now()-ms(t))/60000);return !t?'mai':m<1?'adesso':m<60?m+' min fa':_oraIt(t);};
+    const vivo=Date.now()-ms(d.quakeOkAt)<10*60000,errInvio=d.sendError&&ms(d.sendErrorAt)>=ms(d.lastSentAt);
+    const row=(k,v,cls)=>`<div><span>${k}</span><b class="${cls||''}">${_esc(v)}</b></div>`;
+    box.innerHTML=row('Terremoti, ultimo controllo',ago(d.quakeOkAt),vivo?'ok':'ko')+row('Stime provvisorie, ultimo controllo',ago(d.stimaOkAt),Date.now()-ms(d.stimaOkAt)<10*60000?'ok':'ko')
+      +row('Ultima notifica mandata',d.lastSentAt?ago(d.lastSentAt)+(d.lastSentText?' · '+d.lastSentText:''):'ancora nessuna')
+      +(!vivo&&d.quakeError?row('Ultimo errore',d.quakeError,'ko'):'')+(errInvio?row('Ultimo invio non riuscito',d.sendError,'ko'):'');
+  }catch(e){box.innerHTML='<div><span>Non riesco a contattare il server delle notifiche.</span></div>';}
+}
+async function sendPushTest(){
+  const btn=document.getElementById('pushTestBtn'),st=document.getElementById('pushTestStatus');
+  if(!_currentUser){st.textContent='Prima accedi con Google.';return;}
+  btn.disabled=true;st.textContent='Mando la prova…';
+  try{
+    const r=await fetch(PUSH_STATUS_URL,{method:'POST',headers:{Authorization:'Bearer '+await _currentUser.getIdToken()},signal:AbortSignal.timeout(20000)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||'HTTP '+r.status);
+    st.textContent='Mandata. Con l\'app aperta la vedi qui come avviso; per provarla davvero chiudi l\'app subito dopo aver premuto.';
+  }catch(e){st.textContent='Prova non riuscita: '+e.message;}
+  finally{btn.disabled=false;loadPushStatus();}
 }
 
 /* ── FCM Push ── */
@@ -8356,7 +8255,7 @@ async function toggleFcm(enabled){
     return;
   }
   if(!_fbMsg){
-    alert('Push cloud non supportato in questo browser.');
+    alert('Questo browser non riceve notifiche con l\'app chiusa. Su iPhone aggiungi prima l\'app alla schermata Home.');
     document.getElementById('fcmEnabled').checked=false;
     return;
   }
@@ -8374,19 +8273,19 @@ async function toggleFcm(enabled){
       const swReg=window._swReg||await navigator.serviceWorker.ready;
       const token=await _fbMsg.getToken({vapidKey:FCM_VAPID_KEY,serviceWorkerRegistration:swReg});
       localStorage.setItem('itq_fcmToken',token);
-      if(fcmStatus) fcmStatus.textContent='✅ Push attive. Token registrato.';
-      await syncPrefsToFirestore();
+      if(fcmStatus) fcmStatus.textContent='Attive su questo dispositivo.';
+      if(!await syncPrefsToFirestore(true))throw new Error('il tuo account non risponde, riprova');
     }catch(e){
       console.error('FCM error:',e);
-      if(fcmStatus) fcmStatus.textContent='❌ Errore: '+e.message;
+      if(fcmStatus) fcmStatus.textContent='Non riuscito: '+e.message;
       document.getElementById('fcmEnabled').checked=false;
     }
   } else {
     localStorage.removeItem('itq_fcmToken');
-    if(fcmStatus) fcmStatus.textContent='Push cloud disattivate.';
+    if(fcmStatus) fcmStatus.textContent='Disattivate.';
     /* Remove token from Firestore */
     if(_fbDb&&_currentUser){
-      try{await _fbDb.collection('users').doc(_currentUser.uid).update({fcmToken:null});}catch(e){}
+      try{await _fbDb.collection('users').doc(_currentUser.uid).update({fcmToken:null,fcmOff:true});}catch(e){}
     }
   }
 }
@@ -8754,7 +8653,8 @@ function _nnSimulate(parts,H,minMag,b,floor){
   const pSwarm=runs.filter(r=>r.cnt.some(c=>c>=swarmThr)).length/NS;
   const bigM=Math.round((minMag+2)*10)/10;
   const pBig=runs.filter(r=>r.big>=bigM).length/NS;
-  return{fN,fM,scen,pSwarm,swarmThr:Math.round(swarmThr),pBig,bigM,NS};
+  const tots=runs.map(r=>r.tot);
+  return{totLo:q(tots,.1),totHi:q(tots,.9),fN,fM,scen,pSwarm,swarmThr:Math.round(swarmThr),pBig,bigM,NS};
 }
 function _nnTrain(job,onProg){
   return new Promise((res,rej)=>{
@@ -8828,6 +8728,7 @@ async function runRete(){
     bar.style.width='100%';
     _nnLast={zone,minMag,H,S,fN,fM,maeNN,maePers,capped:false,tot,days,epi,hist,yrs,sim};
     _nnRender(_nnLast);
+    espPagellaSalva(_nnLast);
     st.textContent=`Fatto: ${tot.toLocaleString('it-IT')} eventi in ${S.nd.toLocaleString('it-IT')} giorni${days==='all'?' (tutto il catalogo INGV dal 1985)':''}, ${NN_ENS} reti addestrate${strong?', più '+strong.length.toLocaleString('it-IT')+' terremoti storici per il confronto':''}.`;st.className='status ok';
   }catch(e){
     st.textContent='Errore: '+e.message;st.className='status err';console.error('runRete:',e);
@@ -8877,7 +8778,7 @@ function _nnRender(R){
   document.getElementById('nnOutTitle').textContent=zone.n;
   document.getElementById('nnOutSub').textContent=`Eventi M≥${minMag} · ultimi ${S.nd} giorni osservati + ${H} giorni proseguiti dalla rete`;
   const past=S.nAdj.slice(-H).reduce((a,b)=>a+b,0);
-  const fut=fN.reduce((a,b)=>a+b.mean,0),futLo=fN.reduce((a,b)=>a+b.lo,0),futHi=fN.reduce((a,b)=>a+b.hi,0);
+  const fut=fN.reduce((a,b)=>a+b.mean,0),futLo=R.sim.totLo,futHi=R.sim.totHi;
   const ratio=past>0?fut/past:(fut>0?2:1);
   let state,cls,sub;
   if(ratio>=1.25){state='IN AUMENTO';cls='pr-hi';sub=`≈ +${((ratio-1)*100).toFixed(0)}% rispetto agli ultimi ${H} giorni`;}
@@ -8934,16 +8835,16 @@ function _nnDraw(R){
   const obsN=S.nAdj.slice(-SHOW),obsM=S.mx.slice(-SHOW),tot=SHOW+H;
   const pad={l:34,r:8,t:10,b:22};
   const axisDates=(ctx,w,h)=>{
-    ctx.fillStyle='#5F574F';ctx.font='11px Roboto,system-ui,sans-serif';ctx.textAlign='center';
+    ctx.fillStyle='#5F574F';ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='center';
     const day0=Date.now()-(SHOW-1)*86400000,step=Math.ceil(tot/6);
     for(let i=0;i<tot;i+=step){const x=pad.l+(i+.5)*(w-pad.l-pad.r)/tot;
-      ctx.fillText(new Date(day0+i*86400000).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}),x,h-6);}
+      ctx.fillText(new Date(day0+i*86400000).toLocaleDateString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit'}),x,h-6);}
   };
   const today=(ctx,w,h)=>{const x=pad.l+SHOW*(w-pad.l-pad.r)/tot;
     ctx.strokeStyle='rgba(162,28,175,.6)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='#A21CAF';ctx.font='600 11px Roboto,system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('oggi',x+4,pad.t+9);};
+    ctx.fillStyle='#A21CAF';ctx.font='600 11px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('oggi',x+4,pad.t+9);};
   const grid=(ctx,w,h,ymax,yfmt,ymin=0)=>{
-    ctx.strokeStyle='rgba(28,25,23,0.08)';ctx.fillStyle='#5F574F';ctx.font='11px Roboto,system-ui,sans-serif';ctx.textAlign='right';
+    ctx.strokeStyle='rgba(28,25,23,0.08)';ctx.fillStyle='#5F574F';ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign='right';
     for(let g=0;g<=3;g++){const v=ymin+(ymax-ymin)*g/3,y=h-pad.b-(h-pad.t-pad.b)*g/3;
       ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(yfmt(v),pad.l-5,y+3);}
   };
@@ -8956,7 +8857,7 @@ function _nnDraw(R){
    grid(ctx,w,h,ymax,v=>v.toFixed(0));
    ctx.fillStyle='rgba(194,65,12,.6)';
    obsN.forEach((v,i)=>{const y=Y(Math.min(v,ymax));ctx.fillRect(pad.l+i*bw+bw*.12,y,Math.max(1,bw*.76),h-pad.b-y);});
-   ctx.save();ctx.fillStyle='#9A3412';ctx.font='600 10px Roboto,system-ui,sans-serif';ctx.textAlign='center';
+   ctx.save();ctx.fillStyle='#9A3412';ctx.font='600 10px Inter,system-ui,sans-serif';ctx.textAlign='center';
    for(let i=0;i<obsN.length;){if(obsN[i]<=ymax){i++;continue;}let j=i,k=i;while(j<obsN.length&&obsN[j]>ymax){if(obsN[j]>obsN[k])k=j;j++;}
      ctx.fillText('▲'+Math.round(obsN[k]),Math.min(w-pad.r-14,Math.max(pad.l+14,Xc(k))),pad.t+8);i=j;}
    ctx.restore();

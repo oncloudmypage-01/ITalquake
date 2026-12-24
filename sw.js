@@ -1,9 +1,28 @@
-/* Firebase Cloud Messaging background handler */
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+/* Service worker di ITalquake: notifiche push, uso offline, aggiornamenti.
 
-/* La config viene usata solo per ricevere push in background */
+   Il clic sulle notifiche va gestito PRIMA di caricare Firebase: la sua libreria ha un
+   proprio gestore che si limita a portare l'app in primo piano, senza aprire la sezione. */
+self.addEventListener('notificationclick', e => {
+  e.stopImmediatePropagation();
+  e.notification.close();
+  const d = e.notification.data || {}, fcm = d.FCM_MSG || {};
+  const link = (fcm.fcmOptions && fcm.fcmOptions.link) || (fcm.data && fcm.data.url) || d.url || './';
+  let url = new URL(link, self.registration.scope);
+  /* si apre sempre questa installazione dell'app, anche se il server indica un altro indirizzo */
+  if (url.origin !== self.location.origin) url = new URL('./' + url.hash, self.registration.scope);
+  const sec = decodeURIComponent(url.hash.slice(1));
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    const w = ws.find(c => c.url.startsWith(self.registration.scope) && 'focus' in c);
+    if (!w) return clients.openWindow(url.href);
+    if (sec) w.postMessage({ type: 'itq-nav', sec });
+    return w.focus();
+  }));
+});
+
+/* Le notifiche push le mostra la libreria di Firebase: qui non se ne creano altre,
+   altrimenti lo stesso avviso comparirebbe due volte. */
 try {
+  importScripts('./lib/firebase-10.12.2/firebase-app-compat.js', './lib/firebase-10.12.2/firebase-messaging-compat.js');
   firebase.initializeApp({
     apiKey:            "AIzaSyBRpSLDgJmiOVEhQQoqBlJ8yDYq2WDawww",
     authDomain:        "italquake.firebaseapp.com",
@@ -12,68 +31,95 @@ try {
     messagingSenderId: "456621086487",
     appId:             "1:456621086487:web:1df98fb06d9e4bada20952"
   });
-  const messaging = firebase.messaging();
-  messaging.onBackgroundMessage(payload => {
-    const n = payload.notification || {};
-    const d = payload.data || {};
-    self.registration.showNotification(n.title || '🔴 Nuovo terremoto', {
-      body: n.body || '',
-      icon: './icon-192.png',
-      tag: d.eventId || 'itq_push_' + Date.now(),
-      data: { url: d.url || (d.section ? './#' + d.section : './') }
-    });
-  });
-} catch(e) { /* Firebase non configurato */ }
+  firebase.messaging();
+} catch (e) { /* browser senza notifiche push: il resto funziona lo stesso */ }
 
-/* Click su notifica → apri l'app */
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  const url = e.notification.data && e.notification.data.url ? e.notification.data.url : './';
-  /* la sezione da aprire (es. #monitor per la stima provvisoria) */
-  const sec = (url.split('#')[1] || '').trim();
-  e.waitUntil(clients.matchAll({type:'window', includeUncontrolled:true}).then(ws => {
-    for(const w of ws) if(w.url.startsWith(self.location.origin) && 'focus' in w){
-      if(sec) w.postMessage({type:'itq-nav', sec});
-      return w.focus();
-    }
-    return clients.openWindow(url);
-  }));
-});
-
-/* Incrementa questa stringa ad ogni nuova versione pubblicata:
-   è il modo in cui il Service Worker rileva l'aggiornamento e
-   mostra il banner "Nuova versione disponibile" agli utenti
-   che hanno già installato l'app. */
-const CACHE = 'italquake-v53';
-/* Dati DISS (sorgenti, schede, immagini): cache separata che sopravvive agli aggiornamenti */
+/* Aumenta il numero a ogni nuova versione pubblicata: è così che i dispositivi
+   si accorgono dell'aggiornamento e mostrano "Nuova versione disponibile". */
+const CACHE = 'italquake-v54';
+/* Schede e immagini DISS: cache separata che sopravvive agli aggiornamenti */
 const DISS_CACHE = 'italquake-diss';
-const PRECACHE = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon.svg'];
 
-self.addEventListener('install', e =>
-  /* cache:'reload' forza il download dal server, bypassando la cache HTTP del browser:
-     altrimenti il precache potrebbe salvare una index.html già "vecchia" */
-  e.waitUntil(caches.open(CACHE).then(c =>
-    Promise.all(PRECACHE.map(url => fetch(url, {cache:'reload'}).then(resp => c.put(url, resp))))
-  ))
-);
-self.addEventListener('activate', e =>
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k=>k!==CACHE&&k!==DISS_CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))
-);
-/* L'app invia questo messaggio quando l'utente clicca "Aggiorna" nel banner */
+/* Senza questi l'app non parte: se uno manca, l'aggiornamento non viene installato */
+const PRECACHE = [
+  './index.html', './miniseed.js', './esplora.js', './esplora.css', './manifest.json',
+  './lib/leaflet-1.9.4/leaflet.js', './lib/leaflet-1.9.4/leaflet.css',
+  './lib/font/inter.css', './lib/font/inter-latin.woff2',
+  './lib/firebase-10.12.2/firebase-app-compat.js', './lib/firebase-10.12.2/firebase-auth-compat.js',
+  './lib/firebase-10.12.2/firebase-firestore-compat.js', './lib/firebase-10.12.2/firebase-messaging-compat.js',
+  './nestore/nestore-core.js'
+];
+/* Utili offline, ma non indispensabili */
+const EXTRA = [
+  './comuni.json', './cpti.json', './sorgenti.json', './nestore/model_italia.json', './diss/diss.json', './diss/meta.json',
+  './lib/font/inter-latin-ext.woff2', './lib/leaflet-1.9.4/images/layers.png', './lib/leaflet-1.9.4/images/layers-2x.png',
+  './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon.svg', './favicon-32.png'
+];
+
+/* cache:'reload' scarica dal server saltando la copia del browser, che potrebbe essere vecchia */
+async function store(c, url) {
+  const r = await fetch(url, { cache: 'reload' });
+  if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
+  await c.put(url, r);
+}
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(CACHE);
+  await Promise.all(PRECACHE.map(u => store(c, u)));
+  await Promise.allSettled(EXTRA.map(u => store(c, u)));
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const ks = await caches.keys();
+  await Promise.all(ks.filter(k => k.startsWith('italquake-') && k !== CACHE && k !== DISS_CACHE).map(k => caches.delete(k)));
+  await self.clients.claim();
+})()));
+/* L'app invia questo messaggio quando l'utente tocca "Aggiorna" nel banner */
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
+
+/* Con una rete lentissima non si resta davanti a una pagina bianca */
+const PAGE_TIMEOUT = 5000;
 self.addEventListener('fetch', e => {
-  // Solo cache per i file locali; le richieste INGV vanno sempre in rete
-  if (!e.request.url.startsWith(self.location.origin)) return;
-  if (e.request.method !== 'GET') return;
-  // Network-first: quando online si prende sempre la versione più recente
-  // (e si aggiorna la cache); offline si usa l'ultima versione salvata.
-  e.respondWith(
-    fetch(e.request).then(resp => {
-      const copy = resp.clone();
-      caches.open(e.request.url.includes('/diss/') ? DISS_CACHE : CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
-      return resp;
-    }).catch(() => caches.match(e.request))
-  );
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;   /* INGV, mappe, ecc. sempre in rete */
+  if (url.pathname.startsWith('/__/')) return;                                /* accesso con Google (Firebase) */
+  if (req.mode === 'navigate') { e.respondWith(page(e)); return; }
+  e.respondWith(url.pathname.includes('/lib/') ? cacheFirst(req) : netFirst(e, req));
 });
+const isApp = u => { const p = new URL(u).pathname, base = new URL(self.registration.scope).pathname; return p === base || p === base + 'index.html'; };
+async function page(e) {
+  const req = e.request;
+  if (!isApp(req.url)) return fetch(req);
+  const saved = await caches.match('./index.html', { cacheName: CACHE });
+  /* no-cache = chiedi al server se è cambiata, invece di fidarsi della copia del browser */
+  const net = fetch('./index.html', { cache: 'no-cache' }).then(async r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const copy = r.clone(); const c = await caches.open(CACHE); await c.put('./index.html', copy);
+    return r;
+  });
+  if (!saved) return net;
+  e.waitUntil(net.catch(() => {}));
+  return Promise.race([net.catch(() => saved), new Promise(r => setTimeout(() => r(saved), PAGE_TIMEOUT))]);
+}
+/* Le librerie hanno la versione nel percorso: non cambiano mai */
+async function cacheFirst(req) {
+  const hit = await caches.match(req);
+  if (hit) return hit;
+  const r = await fetch(req);
+  if (r.ok) { const c = await caches.open(CACHE); await c.put(req, r.clone()); }
+  return r;
+}
+async function netFirst(e, req) {
+  try {
+    const r = await fetch(req, { cache: 'no-cache' });
+    if (r.ok && r.status === 200) {
+      const copy = r.clone();
+      e.waitUntil(caches.open(req.url.includes('/diss/') ? DISS_CACHE : CACHE).then(c => c.put(req, copy)).catch(() => {}));
+    } else if (r.status >= 500) {
+      return (await caches.match(req)) || r;
+    }
+    return r;
+  } catch (err) {
+    return (await caches.match(req)) || Response.error();
+  }
+}

@@ -26,6 +26,12 @@ Il modello italiano è addestrato da ITalquake sul catalogo INGV; le scelte di
 adattamento (area, raggio minimo di 5 km, magnitudo di completezza) sono
 descritte in `nestore/report_italia.md`. Non è un prodotto OGS né INGV.
 
+## Librerie incluse in `lib/`
+
+- Leaflet 1.9.4, © Volodymyr Agafonkin e collaboratori, licenza BSD a 2 clausole.
+- Firebase JavaScript SDK 10.12.2, © Google LLC, licenza Apache 2.0.
+- Font Inter, © The Inter Project Authors, licenza SIL Open Font License 1.1.
+
 ## Dati
 
 - Terremoti, stazioni e forme d'onda: INGV, webservices.ingv.it (CC BY 4.0).

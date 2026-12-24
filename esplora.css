@@ -1,0 +1,74 @@
+/* Sezioni di esplora.js — tema "carta sismica" */
+.esp{padding-bottom:24px;}
+.esp .header{margin-bottom:14px;}
+.esp-gap{margin-top:14px;}
+.esp-map{height:320px;width:100%;}
+.esp-map.alta{height:380px;}
+.esp-nota{margin:14px 2px 0;font-size:12.5px;line-height:1.5;color:#5F574F;}
+.esp-p{margin:0;font-size:15px;line-height:1.5;color:#1C1917;}
+.esp-att{padding:28px 12px;text-align:center;font-size:14px;color:#5F574F;}
+.esp-riprova{flex:none;min-width:0;height:auto;min-height:40px;padding:0 14px;margin:6px 4px 0;}
+.esp-tit{font-size:21px;font-weight:700;color:#1C1917;}
+.esp-tit.raro,.esp-tit.mai{color:#C2410C;}
+.esp-riga{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-top:1px solid #EFE8DC;font-size:14px;line-height:1.45;}
+.esp-riga b{font-weight:600;}
+.esp-riga span{color:#3F3833;}
+.esp-vuoto{padding-top:16px;gap:14px;}
+.esp-lista{gap:0;}
+/* scelte in fila */
+.esp-chips{display:flex;gap:6px;padding:0 14px 12px;}
+.esp-chips button{flex:1;min-height:44px;padding:0 12px;border:1px solid #D3C9B8;border-radius:12px;background:#FFFFFF;color:#1C1917;font:600 13.5px var(--font);cursor:pointer;white-space:nowrap;}
+.esp-chips button.on{background:#C2410C;border-color:#C2410C;color:#FFFFFF;}
+/* l'elenco scorre di lato, la pagina no */
+.esp-scorri{overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;padding:0 0 12px;scrollbar-width:none;}
+.esp-scorri::-webkit-scrollbar{display:none;}
+.esp-scorri button{flex:0 0 auto;}
+.esp .st-chips button{min-height:44px;font-size:12.5px;}
+.esp-tre{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+/* comandi di riproduzione */
+.esp-play{display:flex;align-items:center;gap:12px;padding:12px 14px;}
+.esp-play input[type=range]{flex:1;min-width:0;height:44px;padding:0;border:none;background:none;accent-color:#C2410C;touch-action:none;}
+.esp-play b{min-width:48px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;}
+.esp-pp{width:48px;height:48px;flex-shrink:0;border:none;border-radius:50%;background:#C2410C;color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.esp-pp svg{width:22px;height:22px;}
+.esp-leg{padding:0 16px 14px;}
+.esp-ora{display:flex;flex-direction:column;gap:2px;padding:0 16px 14px;min-height:78px;font-size:13px;color:#5F574F;}
+.esp-ora b{font-size:18px;color:#1C1917;}
+.esp-ora em{font-style:normal;font-weight:600;color:#C2410C;}
+.esp-palla{width:30px;height:30px;border-radius:50%;border:2px solid #FFFFFF;box-shadow:0 2px 6px rgba(28,25,23,.35);color:#FFFFFF;font:700 14px var(--font);display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
+.esp-due{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.esp-due div{display:flex;flex-direction:column;gap:2px;background:#F5F1EA;border:1px solid #F5F1EA;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#5F574F;}
+.esp-due b{font-size:22px;color:#1C1917;}
+#ondeCP.on{border-color:#1D4ED8;background:#EDF2FE;}
+#ondeCS.on{border-color:#C2410C;background:#FBE9DF;}
+.esp-sel{font-size:13.5px;line-height:1.5;color:#3F3833;}
+.asc{display:grid;grid-template-columns:48px 1fr;gap:10px 12px;align-items:center;padding:12px 14px;margin-bottom:10px;}
+.asc canvas{grid-column:1/-1;}
+.asc-n{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.asc-n b{font-size:15px;}
+.asc-n span{font-size:12.5px;color:#5F574F;}
+/* scheda terremoto */
+.eqd-tabs{gap:0;}
+.eqd-tab{padding:9px 4px;white-space:nowrap;}
+.esp-go{width:100%;display:flex;flex-direction:column;gap:3px;text-align:left;min-height:64px;padding:12px 14px;margin-bottom:10px;border:1px solid #E3DBCC;border-radius:14px;background:#FFFFFF;color:#1C1917;font:inherit;cursor:pointer;}
+.esp-go b{font-size:15px;color:#C2410C;}
+.esp-go span{font-size:13px;line-height:1.4;color:#5F574F;}
+.esp-go:hover{background:#FFF8F3;}
+/* menu laterale */
+.esp-side{width:100%;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border:none;border-radius:12px;background:none;color:#1C1917;font:500 15px var(--font);text-align:left;cursor:pointer;}
+.esp-side:hover{background:#EFE8DC;}
+.esp-side .ic{font-size:20px;}
+.esp-side-g{padding:14px 12px 4px;font-size:12px;font-weight:700;color:#8A8075;}
+#espTools .tools-lab{margin-top:2px;}
+/* avviso "senza rete" */
+.esp-offline{display:flex;align-items:center;gap:10px;margin:8px 12px 4px;padding:10px 12px;border-radius:14px;background:#FCEFC7;color:#5C3F00;font-size:13.5px;line-height:1.4;}
+.esp-offline[hidden]{display:none;}
+.esp-offline span{flex:1;}
+.esp-offline button{min-height:44px;padding:0 14px;border:none;border-radius:12px;background:#FFFFFF;color:#5C3F00;font:600 13.5px var(--font);cursor:pointer;}
+/* stato delle notifiche */
+.esp-stato div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #EFE8DC;font-size:13.5px;}
+.esp-stato div:first-child{border-top:none;}
+.esp-stato span{color:#5F574F;}
+.esp-stato b{text-align:right;font-weight:600;overflow-wrap:anywhere;}
+.esp-stato .ok{color:#2F6B3E;}
+.esp-stato .ko{color:#B42318;}
