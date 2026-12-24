@@ -1,8 +1,8 @@
 # NESTORE Italia — rapporto di addestramento
 
-Addestrato il 2026-12-01 su 202710 eventi INGV (dal 1990).
+Addestrato il 2026-12-24 su 203026 eventi INGV (dal 1990).
 
-Sequenze con M ≥ 4: 296. Intervalli: 0.25, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7 giorni.
+Sequenze con M ≥ 4: 298. Intervalli: 0.25, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7 giorni.
 
 | intervallo | sequenze | A | B | TP | FP | FN | TN |
 |---|---|---|---|---|---|---|---|
@@ -21,17 +21,17 @@ Sequenze con M ≥ 4: 296. Intervalli: 0.25, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7 gior
 
 | intervallo | sequenze | con replica forte dopo | % |
 |---|---|---|---|
-| 0 g | 156 | 77 | 49% |
-| 0.25 g | 126 | 47 | 37% |
-| 0.5 g | 121 | 42 | 35% |
-| 0.75 g | 119 | 40 | 34% |
-| 1 g | 119 | 40 | 34% |
-| 2 g | 114 | 35 | 31% |
-| 3 g | 112 | 33 | 29% |
-| 4 g | 110 | 31 | 28% |
-| 5 g | 109 | 30 | 28% |
-| 6 g | 109 | 30 | 28% |
-| 7 g | 109 | 30 | 28% |
+| 0 g | 157 | 78 | 50% |
+| 0.25 g | 127 | 48 | 38% |
+| 0.5 g | 122 | 43 | 35% |
+| 0.75 g | 120 | 41 | 34% |
+| 1 g | 120 | 41 | 34% |
+| 2 g | 115 | 36 | 31% |
+| 3 g | 113 | 34 | 30% |
+| 4 g | 111 | 32 | 29% |
+| 5 g | 110 | 31 | 28% |
+| 6 g | 110 | 31 | 28% |
+| 7 g | 110 | 31 | 28% |
 
 ## AUC per caratteristica (0.5 = nessuna capacità di distinguere, 1 = perfetta)
 
