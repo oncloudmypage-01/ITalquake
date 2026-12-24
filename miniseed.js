@@ -43,16 +43,18 @@
     }
     return { net: txt(18, 20), sta: txt(8, 13), loc: txt(13, 15), cha: txt(15, 18), startMs, sr, s, rl };
   }
-  function parse(ab) {
+  function blocchi(ab) {
     const l = [];
     for (let off = 0; off + 64 <= ab.byteLength;) {
       let r; try { r = blocco(ab, off); } catch (e) { break; }
       if (r.rl < 128 || r.rl > 65536) break;
       if (r.s.length && r.sr > 0) l.push(r); off += r.rl;
     }
-    if (!l.length) return null;
-    /* una sola stazione e un solo sensore, in ordine di tempo */
-    const f = l[0], v = l.filter(r => r.sta === f.sta && r.cha === f.cha && r.loc === f.loc && r.sr === f.sr).sort((a, b) => a.startMs - b.startMs);
+    return l;
+  }
+  /* unisce i blocchi di uno stesso sensore, in ordine di tempo */
+  function unisci(l) {
+    const f = l[0], v = l.filter(r => r.sr === f.sr).sort((a, b) => a.startMs - b.startMs);
     const t0 = v[0].startMs, out = []; let vuoti = 0;
     for (const r of v) {
       const pos = Math.round((r.startMs - t0) / 1000 * r.sr); let da = 0;
@@ -65,8 +67,19 @@
       }
       for (let i = da; i < r.s.length; i++) out.push(r.s[i]);
     }
-    return { network: f.net, station: f.sta, channel: f.cha, startMs: t0, sampleRate: f.sr, samples: out, buchiSec: vuoti / f.sr };
+    return { network: f.net, station: f.sta, location: f.loc, channel: f.cha, startMs: t0, sampleRate: f.sr, samples: out, buchiSec: vuoti / f.sr };
   }
-  const M = { parse };
+  const nome = r => [r.net, r.sta, r.loc, r.cha].join('.');
+  /* una sola stazione e un solo sensore: il primo che si incontra */
+  function parse(ab) {
+    const l = blocchi(ab); if (!l.length) return null;
+    const k = nome(l[0]); return unisci(l.filter(r => nome(r) === k));
+  }
+  /* tutti i sensori presenti */
+  function parseTutti(ab) {
+    const g = new Map(); for (const r of blocchi(ab)) { const k = nome(r); if (g.has(k)) g.get(k).push(r); else g.set(k, [r]); }
+    return [...g.values()].map(unisci);
+  }
+  const M = { parse, parseTutti };
   if (typeof module !== 'undefined' && module.exports) module.exports = M; else root.MiniSEED = M;
 })(typeof window !== 'undefined' ? window : globalThis);

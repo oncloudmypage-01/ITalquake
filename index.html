@@ -2535,11 +2535,12 @@ body.sv-on{overflow:hidden;}
       </section>
 
       <div class="footer-note">
-        Modello: 5 reti neurali feed-forward (112 ingressi = ultimi 28 giorni di conteggio, magnitudo massima, energia liberata
-        e attività nella fascia circostante → 32 → 16 → 2 uscite, attivazione tanh, ottimizzatore Adam), addestrate in JavaScript nel browser
-        su 1, 3 o 5 anni di dati. Pseudo-epicentri: sismicità recente raggruppata in celle (0,1° per zona, 0,25° per tutta Italia) e
-        legge di Gutenberg-Richter con b-value stimato dai dati. La previsione è autoregressiva: ogni giorno
-        previsto diventa ingresso per il successivo. La fascia indica il disaccordo tra le 5 reti.
+        Modello: 5 reti neurali (39 ingressi → 32 → 16 → 2 uscite) addestrate sul dispositivo. Guardano gli ultimi 28 giorni,
+        le medie fino a 90 giorni, l'energia liberata, l'attività intorno alla zona e il calo atteso delle repliche.
+        Alla fine la stima viene unita, per il 30%, alla media degli ultimi 60 giorni.
+        Prova sul passato: stime a 14 giorni in 5 zone, dal 2004 al 2026, con reti addestrate solo su quello che si sapeva prima.
+        Il numero vero è caduto nella fascia circa 8 volte su 10. Dove: scosse recenti raggruppate in celle
+        (0,1° per zona, 0,25° per tutta Italia).
         Fonte dati: <code>webservices.ingv.it/fdsnws/event/1/query</code>.
       </div>
     </div>
@@ -2692,6 +2693,7 @@ body.sv-on{overflow:hidden;}
               </div>
             </div>
             <button class="btn btn-green" id="generateBtn" style="display:inline-flex;align-items:center;justify-content:center;gap:9px;"><span class="ic" data-ic="seismo" style="font-size:19px;"></span>Mostra il sismogramma</button>
+            <button type="button" class="chip-link" onclick="cerDaSismo()"><span class="ic" data-ic="quake"></span>Cerca le scosse in questa stazione</button>
             <div id="status" class="status">Caricamento stazioni...</div>
             <details class="adv"><summary>Impostazioni avanzate (rete, canale, orari esatti, filtri)</summary>
               <div class="adv-body">
@@ -3261,7 +3263,7 @@ L.Map.addInitHook(function(){
 let eqMapInited=false, stMapInited=false, seisMapInited=false, fmMapInited=false;
 
 /* sezioni scritte in esplora.js */
-const ESP_TITOLI={settimana:['stats','La settimana'],normale:['stats','È normale?'],onde:['quake','Onde in viaggio'],ascolta:['seismo','Ascolta'],rivivi:['clock','Rivivi una sequenza'],sottosuolo:['map','Sottosuolo'],pagella:['forecast','Pagella']};
+const ESP_TITOLI={settimana:['stats','La settimana'],normale:['stats','È normale?'],onde:['quake','Onde in viaggio'],ascolta:['seismo','Ascolta'],rivivi:['clock','Rivivi una sequenza'],sottosuolo:['map','Sottosuolo'],cerca:['seismo','Riconosci le scosse'],pagella:['forecast','Pagella']};
 /* ── HISTORY NAVIGATION (frecce browser + tasto indietro mobile) ── */
 let _navFromHistory=false;
 
@@ -8474,18 +8476,12 @@ function _nnBaseline(v,win){
 function _nnStd(arr){let mu=0;for(const v of arr)mu+=v;mu/=arr.length;let ss=0;for(const v of arr)ss+=(v-mu)**2;
   const sd=Math.sqrt(ss/arr.length)||1;return{mu,sd,z:Array.from(arr,v=>(v-mu)/sd)};}
 
-/* b-value di Gutenberg-Richter (stima di Aki, magnitudo arrotondate a 0,1) */
-function _nnBValue(mags,mc){
-  const m=mags.filter(v=>v>=mc-1e-9);if(m.length<30)return 1;
-  const mean=m.reduce((a,b)=>a+b,0)/m.length;
-  return Math.max(.6,Math.min(1.6,Math.LOG10E/(mean-(mc-0.05))));
-}
 /* Pseudo-epicentri: la rete dice QUANTI eventi aspettarsi; DOVE lo si ricava dalla
    sismicità recente della zona (più peso agli eventi recenti), raggruppata in celle.
    La magnitudo massima probabile di ogni cella viene dalla legge di Gutenberg-Richter;
    per ogni cella si riporta anche il terremoto più forte mai registrato lì vicino. */
 function _nnPseudoEpi(S,zone,minMag,fut,H,strong){
-  const ev=S.zevs;if(!ev.length||fut<=0)return{list:[],b:1};
+  const ev=S.zevs;if(!ev.length||fut<=0)return{list:[],b:_nnBigB(S,minMag)};
   const cell=zone.all?0.25:0.1,tau=45,now=S.nd-1;
   const cells=new Map();
   for(const e of ev){
@@ -8500,8 +8496,7 @@ function _nnPseudoEpi(S,zone,minMag,fut,H,strong){
     for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const nb=cells.get((i+di)+'|'+(j+dj));if(nb)w+=nb.w*0.15;}
     smooth.set(k,w);});
   const totW=[...smooth.values()].reduce((a,b)=>a+b,0)||1;
-  const recent=ev.filter(e=>now-e.d<=3650);
-  const b=_nnBValue((recent.length>=200?recent:ev).map(e=>e.mag),minMag);
+  const b=_nnBigB(S,minMag);
   const ranked=[...cells.entries()].map(([k,c])=>{
     const N=fut*smooth.get(k)/totW;
     const mMed=N>Math.LN2?minMag+Math.log10(N/Math.LN2)/b:null;
@@ -8563,13 +8558,14 @@ onmessage=ev=>{
     return x;};
   /* previsione = fondo della zona + repliche (Omori): la rete regola il peso delle due parti.
      Il "fondo" è la media dell'anno precedente SENZA le repliche stimate, altrimenti
-     dopo una sequenza il livello normale risulterebbe gonfiato. */
+     dopo una sequenza il livello normale risulterebbe gonfiato. Per lo stesso motivo un giorno
+     solo non può pesare più di tre volte il livello normale. */
   const A1=new Float64Array(nd+1);for(let t=0;t<=nd;t++)A1[t]=om(t,1);
   let kap=0;const bb=Float64Array.from(b);
   for(let it=0;it<3;it++){
     let sxy=0,sxx=0;for(let t=Math.max(W,90);t<valStart;t++){const r=n[t]-bb[t];sxy+=A1[t]*r;sxx+=A1[t]*A1[t];}
     kap=sxx>0?Math.max(0,sxy/sxx):0;
-    let sum=0;const q=[];for(let t=0;t<=nd;t++){bb[t]=q.length?sum/q.length+0.05:b[t];if(t<nd){const v=Math.max(0,n[t]-kap*A1[t]);q.push(v);sum+=v;if(q.length>365)sum-=q.shift();}}
+    let sum=0;const q=[];for(let t=0;t<=nd;t++){bb[t]=q.length?sum/q.length+0.05:b[t];if(t<nd){let v=Math.max(0,n[t]-kap*A1[t]);if(q.length>30)v=Math.min(v,3*bb[t]+3);q.push(v);sum+=v;if(q.length>365)sum-=q.shift();}}
   }
   b=bb;
   const lam=(net,t,h)=>{const acts=_nnForward(net,feat(t,h)),o=acts[acts.length-1];
@@ -8580,7 +8576,13 @@ onmessage=ev=>{
   const origins=last=>{const a=[];for(let t=t0;t<=last;t++)a.push(t);return a;};
   const trainO=origins(valStart-1),allO=origins(lastFull);
   const total=ens*epochs*(trainO.length+Math.round(allO.length*.4))*2;let done=0,lastP=0;
-  const nets=[],val=[],fut=[],parts=[];
+  const val=[],parts=[];
+  /* la stima finale è per il 30% la media degli ultimi 60 giorni: sul passato sbaglia meno della rete da sola */
+  const unisci=(t,l)=>Math.exp(0.7*Math.log(l)+0.3*Math.log(avg(n,t,60)+0.02))/l;
+  /* stime sul passato (una a settimana, ultimi 10 anni): servono a capire quanto sbaglia di solito. La rete quei giorni
+     li ha già visti, ma la fascia che ne esce, provata su anni successivi mai visti, è giusta circa 8 volte su 10 */
+  const prove=[],ln=x=>Math.log(x+1);for(let t=Math.max(t0+120,lastFull-H+1-3650);t+H-1<=lastFull;t+=7)prove.push(t);
+  const somme=prove.map(()=>new Float64Array(H));
   for(let k=0;k<ens;k++){
     const rng=_nnRng(4321+k*977);
     const net=_nnInit([NIN,...hid,2],rng);
@@ -8604,46 +8606,71 @@ onmessage=ev=>{
       }};
     /* taratura finale del "fondo" sull'anno che precede (giorni fino a "fine") */
     /* (solo giorni "normali": quelli dominati dalle repliche o con un evento forte non contano) */
-    const calib=fine=>{let sn=0,sb=0,sa=0,k=0;for(let t=Math.max(t0,fine-119);t<=fine;t++){const r=lam(net,t,1);
+    let mem=new Map();const l1=t=>{let v=mem.get(t);if(!v){const r=lam(net,t,1);mem.set(t,v={bg:r.bg,af:r.af});}return v;};
+    const calib=fine=>{let sn=0,sb=0,sa=0,k=0;for(let t=Math.max(t0,fine-119);t<=fine;t++){const r=l1(t);
         if(r.af>0.3*r.bg||P[t]>=40)continue;sn+=n[t];sb+=r.bg;sa+=r.af;k++;}
       return sb>0&&k>=30?Math.max(0.5,Math.min(2,(sn-sa)/sb)):1;};
     run(trainO,valStart-1,epochs);
     /* verifica onesta: un giorno avanti, sui giorni nascosti durante l'addestramento */
     const sv=calib(valStart-1);
-    const v=[];for(let t=valStart;t<=lastFull;t++){const r=lam(net,t,1);v.push(sv*r.bg+r.af);}val.push(v);
+    const v=[];for(let t=valStart;t<=lastFull;t++){const r=lam(net,t,1);const l=sv*r.bg+r.af+1e-6;v.push(l*unisci(t,l));}val.push(v);
     run(allO,lastFull,Math.max(1,Math.round(epochs*.4)));
+    mem=new Map();
     const sf=calib(lastFull);
-    const f=[],fb=[],fa=[];let kE=kap;for(let h=1;h<=H;h++){const r=lam(net,nd,h);f.push(sf*r.bg+r.af);fb.push(sf*r.bg);fa.push(r.af);if(h===1)kE=kap*Math.exp(r.o2);}
-    fut.push(f);parts.push({fb,fa,kE});
-    nets.push(net);
+    const fb=[],fa=[];let kE=kap;for(let h=1;h<=H;h++){const r=lam(net,nd,h);fb.push(sf*r.bg);fa.push(r.af);if(h===1)kE=kap*Math.exp(r.o2);}
+    parts.push({fb,fa,kE});
+    prove.forEach((t,i)=>{const s=calib(t-1);for(let h=1;h<=H;h++){const r=lam(net,t,h);somme[i][h-1]+=(s*r.bg+r.af)/ens;}});
   }
-  postMessage({type:'done',val,fut,parts,valStart,kap});
+  for(let h=0;h<H;h++){const l=parts.reduce((a,p)=>a+p.fb[h]+p.fa[h],0)/ens+1e-6,k=unisci(nd,l);for(const p of parts){p.fb[h]*=k;p.fa[h]*=k;}}
+  /* errore tipico sul passato, tolto quello dovuto al puro caso (Poisson) */
+  let sig=0.5;
+  if(prove.length>=40){
+    const e=[],m=[];prove.forEach((t,i)=>{let y=0,s=0;for(let h=0;h<H;h++){const l=somme[i][h]+1e-6;s+=l*unisci(t,l);y+=n[t+h];}e.push(ln(y)-ln(s));m.push(s);});
+    e.sort((a,b)=>a-b);m.sort((a,b)=>a-b);const q=p=>e[Math.floor(p*(e.length-1))],sr=(q(0.9)-q(0.1))/2.563;
+    sig=Math.min(1.2,Math.sqrt(Math.max(0,sr*sr-1/(m[m.length>>1]+1))));
+  }
+  postMessage({type:'done',val,parts,valStart,kap,sig});
 };`;
 }
-/* Simulazione di tanti futuri possibili (stile ETAS): ogni giorno il numero di eventi
-   è casuale (Poisson) attorno al ritmo previsto dalla rete; le magnitudo seguono
-   Gutenberg-Richter e ogni scossa simulata abbastanza forte genera le sue repliche
-   (Omori). La media resta liscia, ma i singoli futuri mostrano sciami e picchi. */
-function _nnSimulate(parts,H,minMag,b,floor){
+/* Quante scosse forti per ogni scossa piccola, contate davvero nella zona negli ultimi 20 anni
+   (con un piccolo aiuto dalla media generale, 1 ogni 100, quando i dati sono pochi). Il valore
+   ricavato dalle magnitudo più basse sbagliava di 2-3 volte, perché il catalogo ne perde molte. */
+function _nnBigB(S,minMag){
+  const v=S.zevs.filter(e=>e.d>=S.nd-7300);
+  return Math.max(.7,Math.min(1.5,-Math.log10((v.filter(e=>e.mag>=minMag+1.95).length+3)/(v.length+300))/2));
+}
+/* Simulazione di tanti futuri possibili (stile ETAS): il numero di eventi è casuale (Poisson)
+   attorno al ritmo previsto dalla rete, a sua volta più alto o più basso quanto la rete di solito
+   sbaglia (sig, misurato sul passato); le magnitudo seguono Gutenberg-Richter e ogni scossa
+   abbastanza forte genera le sue repliche (Omori). Le repliche simulate sono già comprese nel
+   ritmo previsto, quindi si tolgono dalla base; e ogni scossa ne genera in media meno di una,
+   altrimenti i futuri simulati crescerebbero senza fine. */
+function _nnSimulate(parts,H,minMag,b,floor,sig){
   const NS=400,rng=_nnRng(20261205),K=new Float64Array(H+2);for(let L=1;L<K.length;L++)K[L]=Math.pow(L+0.3,-1.1);
   const avg=(k,h)=>parts.reduce((a,p)=>a+p[k][h],0)/parts.length;
-  const bg=Array.from({length:H},(_,h)=>avg('fb',h)),af=Array.from({length:H},(_,h)=>avg('fa',h));
-  const kE=parts.reduce((a,p)=>a+p.kE,0)/parts.length;
-  const gauss=()=>{let u=0,v=0;while(!u)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  const bg=Array.from({length:H},(_,h)=>avg('fb',h)),E=bg.map((v,h)=>v+avg('fa',h));
+  const DM=7.3-minMag,pf=Math.pow(10,-b);   /* magnitudo massima 7,3 */
+  let figlie=0,sk=0;for(let m=1;m<DM;m+=0.02)figlie+=Math.pow(10,(1-b)*m)*Math.LN10*b*0.02;for(let L=1;L<=H;L++)sk+=K[L];
+  const kE=Math.min(parts.reduce((a,p)=>a+p.kE,0)/parts.length,0.7/(sk*figlie));
+  /* dalla base si tolgono solo le repliche delle scosse che capitano di solito, non di quelle rarissime */
+  let tipiche=0;for(let m=1;m<2.5;m+=0.02)tipiche+=Math.pow(10,(1-b)*m)*Math.LN10*b*0.02;
+  const base=E.map((v,h)=>{let s=0;for(let j=0;j<h;j++)s+=kE*tipiche*E[j]*K[h-j];return Math.max(0.3*v,v-s);});
+  const gauss=()=>{let u=0;while(!u)u=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rng());};
   const pois=l=>{if(l<30){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=rng();}while(p>L);return k-1;}return Math.max(0,Math.round(l+Math.sqrt(l)*gauss()));};
   const runs=[];
   for(let s=0;s<NS;s++){
-    const Ps=new Float64Array(H),cnt=new Array(H),mx=new Array(H);let big=0;
+    const Ps=new Float64Array(H),cnt=new Array(H),mx=new Array(H),z=Math.exp(sig*gauss()-sig*sig/2);let big=0;
     for(let h=0;h<H;h++){
-      let l=bg[h]+af[h];for(let j=0;j<h;j++)if(Ps[j])l+=kE*Ps[j]*K[h-j];
-      const n=pois(l);cnt[h]=n;let m0=null;
-      for(let i=0;i<n;i++){const m=minMag-Math.log10(1-rng())/b;if(m0==null||m>m0)m0=m;if(m>=minMag+1)Ps[h]+=Math.pow(10,0.8*(m-minMag));}
+      let l=base[h]*z;for(let j=0;j<h;j++)if(Ps[j])l+=kE*Ps[j]*K[h-j];
+      const n=pois(Math.min(l,5000)),nf=Math.min(n,pois(n*pf));cnt[h]=n;let m0=null;
+      for(let i=0;i<nf;i++){const m=Math.min(DM,1-Math.log10(1-rng()*(1-Math.pow(10,-b*(DM-1))))/b);Ps[h]+=Math.pow(10,m);if(m0==null||minMag+m>m0)m0=minMag+m;}
+      if(n&&!nf)m0=minMag-Math.log10(1-Math.pow(rng(),1/n)*(1-pf))/b;   /* la più grande tra n scosse piccole */
       mx[h]=m0;if(m0!=null&&m0>big)big=m0;
     }
     runs.push({cnt,mx,tot:cnt.reduce((a,v)=>a+v,0),big});
   }
   const q=(arr,p)=>{const v=arr.slice().sort((x,y)=>x-y);return v[Math.min(v.length-1,Math.floor(p*(v.length-1)+.5))];};
-  const fN=Array.from({length:H},(_,h)=>{const v=runs.map(r=>r.cnt[h]);return{mean:v.reduce((a,x)=>a+x,0)/NS,lo:q(v,.1),hi:q(v,.9)};});
+  const fN=E.map((m,h)=>{const v=runs.map(r=>r.cnt[h]);return{mean:m,lo:q(v,.1),hi:q(v,.9)};});
   const fM=Array.from({length:H},(_,h)=>{const v=runs.map(r=>r.mx[h]==null?floor:r.mx[h]);return{mean:q(v,.5),lo:q(v,.1),hi:q(v,.9)};});
   /* tre futuri d'esempio: uno tranquillo, uno tipico, uno con uno sciame */
   const byTot=runs.slice().sort((x,y)=>x.tot-y.tot);
@@ -8652,7 +8679,7 @@ function _nnSimulate(parts,H,minMag,b,floor){
   const swarmThr=Math.max(normal*2.5,normal+4*Math.sqrt(normal)+2);
   const pSwarm=runs.filter(r=>r.cnt.some(c=>c>=swarmThr)).length/NS;
   const bigM=Math.round((minMag+2)*10)/10;
-  const pBig=runs.filter(r=>r.big>=bigM).length/NS;
+  const pBig=runs.filter(r=>r.big>=bigM-0.05).length/NS;
   const tots=runs.map(r=>r.tot);
   return{totLo:q(tots,.1),totHi:q(tots,.9),fN,fM,scen,pSwarm,swarmThr:Math.round(swarmThr),pBig,bigM,NS};
 }
@@ -8699,7 +8726,7 @@ async function runRete(){
     /* "produttività" giornaliera dei terremoti avvenuti (per il calo delle repliche, legge di Omori) */
     /* solo gli eventi almeno un grado sopra la soglia generano "repliche": i piccoli eventi
        di fondo sono già nel livello medio, contarli due volte lo abbasserebbe */
-    const Pd=new Float64Array(nd);for(const e of S.zevs)if(e.mag>=minMag+1)Pd[e.d]+=Math.pow(10,0.8*(e.mag-minMag));
+    const Pd=new Float64Array(nd);for(const e of S.zevs)if(e.mag>=minMag+1)Pd[e.d]+=Math.pow(10,e.mag-minMag);
     /* giorni dall'ultimo evento forte della zona (M ≥ soglia + 1,5) */
     const DS=new Float64Array(nd+1);{let last=-1e9;const byDay=new Float64Array(nd);for(const e of S.zevs)if(e.mag>=minMag+1.5)byDay[e.d]=1;
       for(let t=0;t<=nd;t++){DS[t]=Math.log1p(Math.min(3650,t-last))/8;if(t<nd&&byDay[t])last=t;}}
@@ -8707,7 +8734,6 @@ async function runRete(){
     const big=nd>3000,hid=big?[32,16]:NN_HID;
     const epochs=Math.round(Math.max(4,Math.min(40,60000/(2*Math.max(1,valStart-W)))));
     const yrs=(nd/365.25);
-    const bGR=_nnBValue(S.zevs.map(e=>e.mag),minMag);
     st.textContent=`Addestro ${NN_ENS} reti su ${(nd-W).toLocaleString('it-IT')} giorni (${yrs>=2?Math.round(yrs)+' anni':'1 anno'})…`;
     const res=await _nnTrain({c:Float64Array.from(c),n:Float64Array.from(S.nAdj),b:bAvg,P:Pd,E:Float64Array.from(E),R:Float64Array.from(R),DS,
       H,W,hid,ens:NN_ENS,epochs,valStart,lastFull,nd},
@@ -8720,7 +8746,7 @@ async function runRete(){
       maeNN+=Math.abs(pred-S.nAdj[t]);maePers+=Math.abs(pers-S.nAdj[t]);nv++;}
     maeNN/=nv;maePers/=nv;
     /* previsione: media delle reti; fascia = disaccordo tra le reti + variabilità di Poisson */
-    const sim=_nnSimulate(res.parts,H,minMag,bGR,S.floor);
+    const sim=_nnSimulate(res.parts,H,minMag,_nnBigB(S,minMag),S.floor,res.sig);
     const fN=sim.fN,fM=sim.fM;
     const fut=fN.reduce((a,b)=>a+b.mean,0);
     const epi=_nnPseudoEpi(S,zone,minMag,fut,H,strong);
@@ -8805,7 +8831,7 @@ function _nnRender(R){
     <br>Addestramento su ${R.S.nd.toLocaleString('it-IT')} giorni di dati INGV${R.days==='all'?' (catalogo completo dal 1985)':''}.
     La previsione somma due parti: il <b>livello normale</b> della zona (media recente, senza le repliche) e le <b>repliche</b> dei terremoti già avvenuti, che calano nel tempo secondo la legge di Omori; la rete impara quanto pesa ciascuna.
     Dopo una sequenza la curva media scende giorno per giorno; senza sequenze in corso resta piatta, perché nessuno può sapere in anticipo quale giorno avrà più scosse.
-    Per questo l'app simula anche ${R.sim?R.sim.NS:400} futuri possibili, in cui ogni scossa simulata può generare le sue repliche: i tratteggi ne mostrano tre, la fascia contiene 8 futuri su 10, e da lì vengono le probabilità di sciame e di scossa forte.`;
+    Per questo l'app simula anche ${R.sim?R.sim.NS:400} futuri possibili, in cui ogni scossa simulata può generare le sue repliche: i tratteggi ne mostrano tre, la fascia contiene 8 futuri su 10, e da lì vengono le probabilità di sciame e di scossa forte. La fascia tiene conto anche di quanto la rete ha sbagliato di solito in questa zona.`;
   const hb=document.getElementById('nnHistBox'),h=R.hist;
   if(h){
     const pc=v=>v<0.001?'<0,1%':v<0.01?(v*100).toFixed(1).replace('.',',')+'%':(v*100).toFixed(0)+'%';

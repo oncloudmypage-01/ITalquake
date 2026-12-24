@@ -22,6 +22,7 @@ const ESP_MENU = [
     ['storico', 'storico', '#3F4A73', 'Storico', 'Terremoti INGV in un periodo a scelta'],
     ['catalogo', 'archive', '#B42318', 'Catalogo storico', 'Dal 1005 a oggi, per secolo e zona']]],
   ['Esperimenti', [
+    ['cerca', 'seismo', '#C2410C', 'Riconosci le scosse', 'Una rete neurale legge i tracciati, trova la scossa e la misura'],
     ['lab', 'lab', '#7C3AED', 'Laboratorio sequenze', 'Ritmo, b-value e segnali, verificati sul passato'],
     ['rete', 'neural', '#A21CAF', 'Rete neurale', 'Prosegue l\'andamento degli eventi'],
     ['pagella', 'grid', '#2F6B3E', 'Pagella', 'Le stime della rete neurale ci hanno preso?'],
@@ -87,6 +88,19 @@ const ESP_HTML = {
     <section class="panel esp-gap"><div class="panel-header"><h2>Le scosse nel tempo</h2><p>Ogni barra è una scossa, più alta se è più forte. Tocca per spostarti.</p></div>
       <div class="lab-body"><canvas id="rivCv" class="lab-cv" onclick="rivTocca(event)"></canvas></div></section>
     <div id="rivNota"></div>`],
+  cerca: ['Riconosci le scosse', 'Scegli una stazione. Una rete neurale cerca nel tracciato l\'arrivo di un terremoto, poi l\'app controlla le stazioni vicine per capire dov\'è stato e quanto era forte.', `
+    <section class="panel"><div class="controls">
+      <div class="field"><span class="lab-lbl">Quando</span><div class="st-chips cer-due" id="cerQuando" role="group">
+        ${[['ora', 'Ultimi 10 minuti'], ['mezza', 'Ultima mezz\'ora'], ['data', 'Scelgo io'], ['nota', 'Una scossa nota']].map(([v, t]) => `<button type="button" data-v="${v}" onclick="cerSetQuando('${v}')">${t}</button>`).join('')}</div></div>
+      <div class="field" id="cerBoxData" hidden><label for="cerData">Inizio (ora italiana), guardo i 10 minuti dopo</label><input id="cerData" type="datetime-local"/></div>
+      <div class="field" id="cerBoxNota" hidden><label for="cerSel">Terremoto</label><select id="cerSel" onchange="cerNota(this.value)"></select>
+        <p class="esp-nota">Serve per mettere alla prova il metodo: dal catalogo prendo solo l'ora e la zona da ascoltare. Posizione e magnitudo le ricavo dai tracciati.</p></div>
+      <div class="field" id="cerBoxSta"><label for="cerSta">Stazione di partenza</label><select id="cerSta" disabled><option>Carico le stazioni…</option></select>
+        <button type="button" class="chip-link cer-vic" onclick="cerVicina()"><span class="ic">${IC.locate}</span>La più vicina a me</button></div>
+      <button type="button" class="btn btn-green" id="cerVai" onclick="cerAvvia()">Cerca le scosse</button>
+    </div></section>
+    <div id="cerOut" aria-live="polite"></div>
+    <p class="esp-nota">È un esperimento, non un sistema di allerta. Le scosse piccole viste da poche stazioni possono sfuggire o finire fuori posto: per i dati ufficiali vale sempre l'INGV. Rete neurale: PhaseNet, addestrata sulle registrazioni italiane INSTANCE dell'INGV (SeisBench). Dati: INGV.</p>`],
   pagella: ['Pagella', 'Ogni volta che usi la rete neurale l\'app si segna la stima. Quando il periodo è finito, qui la confronta con quello che è successo davvero.', `<div id="pagOut"></div>`]
 };
 for (const [k, [t, d, html]] of Object.entries(ESP_HTML))
@@ -135,12 +149,12 @@ const espPalla = (testo, col) => L.divIcon({ className: '', html: `<div class="e
 const _espFatto = {};
 const ESP_AVVIO = {
   settimana: () => setCarica(), normale: norAvvio, onde: () => ondeAvvio(), ascolta: () => ascAvvio(),
-  sottosuolo: () => sotAvvio(), rivivi: () => rivAvvio(), pagella: () => pagMostra()
+  sottosuolo: () => sotAvvio(), rivivi: () => rivAvvio(), cerca: () => cerAvvio(), pagella: () => pagMostra()
 };
 function espApri(sec) {
   if (sec === 'pagella' || sec === 'settimana' || !_espFatto[sec]) { _espFatto[sec] = true; ESP_AVVIO[sec](); }
   else espPosizione();
-  const m = { onde: ONDE.map, sottosuolo: SOT.map, rivivi: RIV.map }[sec];
+  const m = { onde: ONDE.map, sottosuolo: SOT.map, rivivi: RIV.map, cerca: CER.map }[sec];
   if (m) setTimeout(() => m.invalidateSize(), 80);
 }
 /* la posizione può arrivare quando la sezione è già aperta */
@@ -160,6 +174,7 @@ addEventListener('resize', () => {   /* su iPhone "resize" scatta anche scorrend
   if (innerWidth === _espW) return; _espW = innerWidth;
   if (espVisibile('onde')) ondeDisegna(); if (espVisibile('sottosuolo')) sotDisegna();
   if (espVisibile('rivivi')) rivDisegna(); if (espVisibile('ascolta')) ASC.righe.forEach((_, i) => ascDisegna(i, 0));
+  if (espVisibile('cerca')) { cerDisegna(); cerDisegnaVicine(); }
 });
 
 /* Dalla scheda di un terremoto alle sezioni */
@@ -760,6 +775,233 @@ async function setOggi() {
   v = v.sort((a, b) => b.e[6] - a.e[6]).slice(0, 3);
   box.innerHTML = v.length ? `<section class="panel esp-gap"><div class="panel-header"><h2>${tit}</h2><p>Dal catalogo storico, terremoti da magnitudo 5 in su.</p></div><div class="lab-body">${v.map(({ e }) => `<div class="esp-riga"><b>${e[2]} ${MESI_IT[e[1] - 1].toLowerCase()} ${e[0]}</b><span>${_esc(e[3] || 'zona non indicata')}, magnitudo ${espN(e[6])}. ${new Date().getFullYear() - e[0]} anni fa.</span></div>`).join('')}</div></section>` : '';
 }
+
+/* ================================================================
+   RICONOSCI LE SCOSSE — dal tracciato di una stazione a epicentro e magnitudo
+   I calcoli (rete PhaseNet, epicentro, magnitudo) sono in rilevatore.js, in un processo separato
+================================================================ */
+const CER = { quando: 'ora', nota: null, sta: null, tok: 0, w: null, att: new Map(), n: 0, primo: null, cand: [], ic: 0, vicine: [], ev: [], ie: 0, t0: 0, map: null };
+const CER_DENTRO = 2, CER_SOGLIA = .25, CER_PRIMA = 45, CER_DOPO = 95;
+function cerLavora(fai, dati, passa) {
+  if (!CER.w) {
+    const w = CER.w = new Worker('./rilevatore.js');
+    w.onmessage = ({ data: { id, ok, errore } }) => { const p = CER.att.get(id); if (!p) return; CER.att.delete(id); errore ? p[1](new Error(errore)) : p[0](ok); };
+    w.onerror = e => { w.terminate(); CER.w = null; CER.att.forEach(p => p[1](new Error(e.message || 'il riconoscitore si è fermato'))); CER.att.clear(); };
+  }
+  return new Promise((ok, no) => { const id = ++CER.n; CER.att.set(id, [ok, no]); CER.w.postMessage({ id, fai, dati }, passa || []); });
+}
+async function cerAvvio() {
+  cerSetQuando(CER.quando); if (CER.sta) return;
+  const sel = espEl('cerSta');
+  try {
+    const r = await fetch(`${ST_BASE}?network=IV&level=station&format=text&channel=HHZ,EHZ&minlatitude=35&maxlatitude=48&minlongitude=6&maxlongitude=19.5&endafter=${espIso(Date.now())}`, { signal: AbortSignal.timeout(40000) });
+    if (!r.ok || r.status === 204) throw new Error('HTTP ' + r.status);
+    const m = new Map(); parseSta(await r.text(), 'IV').forEach(s => m.set(s.code, s));
+    CER.sta = [...m.values()].sort((a, b) => (a.name || a.code).localeCompare(b.name || b.code, 'it'));
+    let scelta = null; try { scelta = localStorage.getItem('itq_cer'); } catch (e) {}
+    if (!m.has(scelta)) scelta = userLat != null ? cerLontane(CER.sta, userLat, userLon)[0].code : m.has('NRCA') ? 'NRCA' : CER.sta[0].code;
+    sel.innerHTML = CER.sta.map(s => `<option value="${_esc(s.code)}"${s.code === scelta ? ' selected' : ''}>${_esc(s.name || s.code)} (${_esc(s.code)})</option>`).join(''); sel.disabled = false;
+  } catch (e) { CER.sta = null; _espFatto.cerca = false; sel.innerHTML = '<option value="">Elenco non disponibile: riapri la sezione</option>'; }
+}
+const cerLontane = (l, lat, lon) => l.map(s => ({ ...s, dist: haverDist(lat, lon, s.lat, s.lon) })).sort((a, b) => a.dist - b.dist);
+function cerSetQuando(v) {
+  CER.quando = v; espOn('cerQuando', v);
+  espEl('cerBoxData').hidden = v !== 'data'; espEl('cerBoxNota').hidden = v !== 'nota'; espEl('cerBoxSta').hidden = v === 'nota';
+  if (v === 'data' && !espEl('cerData').value) { const p = _romeParts(Date.now() - 36e5); espEl('cerData').value = `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; }
+  if (v === 'nota') espScelta('cerSel').then(e => { CER.nota = e; });
+}
+/* dalla sezione Sismogrammi: stessa stazione, ultimi minuti */
+function cerDaSismo() {
+  const s = getSta(); if (s && s.network === 'IV') { try { localStorage.setItem('itq_cer', s.code); } catch (e) {} if (CER.sta && CER.sta.some(x => x.code === s.code)) espEl('cerSta').value = s.code; }
+  goSection('cerca');
+}
+function cerNota(id) { const e = _espEvs.get(id); if (e) CER.nota = ESP_EV = e; }
+function cerVicina() {
+  if (!CER.sta) return;
+  const metti = () => { const s = cerLontane(CER.sta, userLat, userLon)[0]; espEl('cerSta').value = s.code; showToast(`${s.name || s.code}, a ${espInt(s.dist)} km da te`); };
+  if (userLat != null) return metti();
+  if (!navigator.geolocation) { showToast('Il browser non può dirmi dove sei.'); return; }
+  navigator.geolocation.getCurrentPosition(p => { userLat = p.coords.latitude; userLon = p.coords.longitude; metti(); }, () => showToast('Posizione non disponibile: scegli la stazione dall\'elenco.'), { timeout: 12000 });
+}
+/* stazioni accese in quel momento, con la sensibilità dei tre sensori (serve per la magnitudo) */
+async function cerElenco(lat, lon, t) {
+  const chiedi = async (rete, raggio) => {
+    const r = await fetch(`${ST_BASE}?level=channel&format=text${rete}&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&maxradius=${raggio}&channel=HH?,EH?&starttime=${espIso(t)}&endtime=${espIso(t + 60000)}`, { signal: AbortSignal.timeout(45000) });
+    if (r.status === 204) return []; if (!r.ok) throw new Error('HTTP ' + r.status);
+    const by = new Map();
+    for (const l of (await r.text()).split(/\r?\n/)) {
+      if (!l || l[0] === '#') continue; const p = l.split('|'); if (p.length < 15) continue;
+      const k = p[0] + '.' + p[1], s = by.get(k) || by.set(k, { k, net: p[0], sta: p[1], lat: +p[4], lon: +p[5], gr: {} }).get(k), g = p[2] + '|' + p[3].slice(0, 2);
+      (s.gr[g] = s.gr[g] || {})[p[3]] = [+p[11], p[13]];
+    }
+    return [...by.values()].map(s => {
+      /* un solo sensore per stazione: quello con tre componenti, meglio se a banda larga */
+      const [g, canali] = Object.entries(s.gr).sort(([a, x], [b, y]) => Object.keys(y).length - Object.keys(x).length || (b.includes('|HH') - a.includes('|HH')))[0], [loc, tipo] = g.split('|');
+      return { ...s, loc, tipo, canali, dist: haverDist(lat, lon, s.lat, s.lon) };
+    }).sort((a, b) => a.dist - b.dist);
+  };
+  let l = await chiedi('&network=IV', 1.1);
+  if (l.length < 8) l = await chiedi('', 1.4);
+  return l;
+}
+async function cerScarica(s, t0, t1, tieni) {
+  const r = await fetch(`${DS_BASE}?network=${s.net}&station=${s.sta}&location=${s.loc || '--'}&channel=${s.tipo}?&starttime=${espIso(t0)}&endtime=${espIso(t1)}`, { signal: AbortSignal.timeout(75000) });
+  if (r.status !== 200) return null;
+  const ab = await r.arrayBuffer(), o = await cerLavora('stazione', { chiave: tieni, ab, t0, t1, canali: s.canali, soglia: CER_SOGLIA }, [ab]);
+  if (!o) return null;
+  const data = bandpass(demean(o.z), 100, 1, 18, 4); let max = 0; for (const v of data) { const a = Math.abs(v); if (a > max) max = a; }
+  return { arrivi: o.arrivi, tr: { sr: 100, start: t0, data, max: max || 1 } };
+}
+/* arrivi vicini nel tempo = una possibile scossa; vale di più se ci sono sia le P sia le S */
+function cerCandidati(arr, tr) {
+  const l = [];
+  for (const a of arr) { let g = l[l.length - 1]; if (!g || a.t - g[0].t > 35 || (!a.S && a.p > .3 && g.some(x => x.S))) l.push(g = []); g.push(a); }
+  const mx = (g, S) => Math.max(0, ...g.filter(a => a.S === S).map(a => a.p));
+  return l.map(g => ({ t: g[0].t, P: mx(g, false), S: mx(g, true), arr: g })).map(c => ({ ...c, v: Math.max(c.P, c.S) + .5 * Math.min(c.P, c.S) }))
+    .filter(c => c.v >= .35).sort((a, b) => b.v - a.v).slice(0, 5)
+    .map(c => { let m = 0; for (let i = Math.floor(c.t * tr.sr); i < Math.min(tr.data.length, (c.t + 40) * tr.sr); i++) m = Math.max(m, Math.abs(tr.data[i])); return { ...c, m }; }).sort((a, b) => b.m - a.m);   /* prima il segnale più forte */
+}
+const cerOra = t => _oraIt(t, true).slice(11);
+async function cerAvvia() {
+  const tok = ++CER.tok, out = espEl('cerOut'), btn = espEl('cerVai'), vivo = () => tok === CER.tok, dillo = t => { if (vivo()) out.innerHTML = espAttesa(t); };
+  let t0, t1, st, prove;
+  CER.map = CER.map && (CER.map.remove(), null); CER.primo = null; CER.vicine = []; CER.ev = []; CER.cand = []; CER.ic = 0;
+  if (CER.quando === 'nota') {
+    if (!CER.nota) { showToast('Aspetta che l\'elenco sia pronto.'); return; }
+    const ot = Date.parse(CER.nota.time); t0 = ot - 60e3; t1 = ot + 120e3;
+  } else {
+    if (!CER.sta) { showToast('L\'elenco delle stazioni non è ancora pronto.'); return; }
+    st = CER.sta.find(s => s.code === espEl('cerSta').value); if (!st) return;
+    try { localStorage.setItem('itq_cer', st.code); } catch (e) {}
+    if (CER.quando === 'data') {
+      t0 = Date.parse(isoUTC(espEl('cerData').value)); if (!isFinite(t0)) { showToast('Scegli giorno e ora.'); return; }
+      t1 = Math.min(t0 + 6e5, Date.now() - 60e3); if (t1 - t0 < 60e3) { showToast('Scegli un momento già passato da qualche minuto.'); return; }
+    } else { t1 = Date.now() - 60e3; t0 = t1 - (CER.quando === 'mezza' ? 30 : 10) * 60e3; }
+  }
+  t0 = Math.floor(t0 / 1000) * 1000; t1 = Math.floor(t1 / 1000) * 1000;
+  btn.disabled = true;
+  try {
+    dillo('Cerco le stazioni accese…'); const c = CER.quando === 'nota' ? CER.nota : st;
+    CER.elenco = await cerElenco(c.lat, c.lon, t0); if (!vivo()) return;
+    prove = CER.quando === 'nota' ? CER.elenco.slice(0, 6) : CER.elenco.filter(s => s.sta === st.code);
+    if (!prove.length) { out.innerHTML = espErr(CER.quando === 'nota' ? 'Per questo terremoto l\'INGV non ha stazioni con i tracciati disponibili.' : 'In quel momento questa stazione non registrava. Prova con un\'altra.'); return; }
+    let r = null;
+    for (const s of prove) { dillo(`Leggo il tracciato di ${_esc(s.sta)}… L'INGV può metterci fino a un minuto.`); r = await cerScarica(s, t0, t1).catch(e => { if (/rete/.test(e.message)) throw e; return null; }); if (!vivo()) return; if (r) { CER.primo = { ...s, ...r, t0, t1 }; break; } }
+    if (!r) { out.innerHTML = espErr('L\'INGV non mi ha dato il tracciato. Può mancare per quell\'orario, oppure il servizio è lento.', 'cerAvvia()'); return; }
+    CER.cand = cerCandidati(r.arrivi, r.tr);
+    const s = CER.primo, nome = (CER.sta || []).find(x => x.code === s.sta);
+    out.innerHTML = `<section class="panel esp-gap"><div class="panel-header"><h2>${CER.cand.length ? CER.cand.length === 1 ? 'Ho trovato un segnale' : `Ho trovato ${CER.cand.length} segnali` : 'Nessuna scossa in questo tracciato'}</h2>
+      <p>${_esc(nome && nome.name || s.sta)} (${_esc(s.sta)}), dalle ${cerOra(t0)} alle ${cerOra(t1)} del ${_oraIt(t0).slice(0, 10)}</p></div>
+      <div class="lab-body"><canvas id="cerCv" class="lab-cv"></canvas><div class="lab-leg"><span><i style="background:#1D4ED8"></i>onde P</span><span><i style="background:#C2410C"></i>onde S</span></div>
+      ${CER.cand.length ? `<p class="felt-p">Tocca un segnale per controllarlo sulle stazioni vicine.</p><div class="st-chips cer-due" id="cerCand" role="group">${CER.cand.map((c, i) => `<button type="button" data-v="${i}" onclick="cerControlla(${i})">Ore ${cerOra(t0 + c.t * 1000)}</button>`).join('')}</div>`
+        : '<p class="felt-p">La rete neurale non vede arrivi di onde sismiche. Capita quasi sempre: prova un altro orario, o "Una scossa nota" per vedere come funziona.</p>'}</div></section><div id="cerEsito"></div>`;
+    cerDisegna();
+    if (CER.cand.length) await cerControlla(0, tok);
+  } catch (e) { if (vivo()) out.innerHTML = espErr('Qualcosa non ha funzionato: ' + _esc(/abort|time|fetch/i.test(e.message) ? 'l\'INGV non risponde' : e.message) + '.', 'cerAvvia()'); }
+  finally { if (vivo()) btn.disabled = false; }
+}
+function cerDisegna() {
+  const s = CER.primo; if (!s || !espEl('cerCv')) return;
+  const { ctx: c, w, h } = _labCanvas('cerCv', 130), X = t => t / ((s.t1 - s.t0) / 1000) * w, b = h - 18;
+  const k = CER.cand[CER.ic]; if (k) { c.fillStyle = '#FBE9DF'; c.fillRect(Math.max(0, X(k.t - 5)), 0, Math.max(6, X(45)), b); }
+  espDisegnaTraccia(c, s.tr, s.t0, s.t1, 0, w, b / 2, b * .44, Infinity);
+  for (const g of CER.cand) for (const a of g.arr) { c.fillStyle = a.S ? '#C2410C' : '#1D4ED8'; c.fillRect(X(a.t) - 1, 0, 2, b); }
+  c.fillStyle = '#5F574F'; c.font = '11px Inter,system-ui,sans-serif';
+  [0, .5, 1].forEach(f => { c.textAlign = f === 0 ? 'left' : f === 1 ? 'right' : 'center'; c.fillText(cerOra(s.t0 + f * (s.t1 - s.t0)).slice(0, f === .5 || s.t1 - s.t0 > 3e5 ? 5 : 8), w * f, h - 3); });
+}
+async function cerControlla(i, tok = ++CER.tok) {
+  const vivo = () => tok === CER.tok, box = espEl('cerEsito'), p = CER.primo, k = CER.cand[i]; if (!k || !box) return;
+  espEl('cerVai').disabled = false; CER.ic = i; espOn('cerCand', i); cerDisegna();
+  CER.map = CER.map && (CER.map.remove(), null); CER.vicine = []; CER.ev = []; CER.ie = 0; CER.affina = false;
+  const t0 = CER.t0 = Math.floor((p.t0 + k.t * 1000) / 1000) * 1000 - CER_PRIMA * 1000, t1 = Math.min(t0 + (CER_PRIMA + CER_DOPO) * 1000, Math.floor(Date.now() / 1000) * 1000 - 20000), atteso = (p.t0 + k.t * 1000 - t0) / 1000;
+  box.innerHTML = `<div id="cerRis">${espAttesa('Ascolto le stazioni vicine. Serve un minuto o due.')}</div>
+    <section class="panel esp-gap"><div class="panel-header"><h2>Le stazioni vicine</h2><p id="cerSub"></p></div><div class="lab-body"><canvas id="cerVcv" class="lab-cv"></canvas></div></section>`;
+  const prendi = async l => {
+    const righe = l.map(s => ({ ...s, stato: 'attesa', arrivi: [] })); CER.vicine.push(...righe); cerDisegnaVicine();
+    await Promise.all(righe.map(async s => { try { const r = await cerScarica(s, t0, t1, tok + '|' + s.k); if (r) { s.arrivi = r.arrivi; s.tr = r.tr; s.stato = 'ok'; } else s.stato = 'no'; } catch (e) { s.stato = 'no'; } if (vivo()) cerDisegnaVicine(); }));
+  };
+  const stima = async () => {
+    const sta = CER.vicine.filter(s => s.stato === 'ok'), arrivi = sta.flatMap((s, j) => s.arrivi.map(a => ({ ...a, s: j })));
+    const ev = await cerLavora('evento', { sta: sta.map(s => ({ k: tok + '|' + s.k, lat: s.lat, lon: s.lon })), arrivi });
+    /* prima quella che spiega il segnale di partenza */
+    const iP = sta.findIndex(s => s.k === p.k), vale = e => (e.usati.some(a => a.s === iP && Math.abs(a.t - atteso) < CER_DENTRO) ? 100 : 0) + e.stazioni;
+    ev.forEach(e => { e.sua = vale(e) >= 100; e.usati.forEach(a => { a.k = sta[a.s].k; }); });
+    return ev.sort((a, b) => vale(b) - vale(a));
+  };
+  try {
+    await cerLavora('vuota'); if (!vivo()) return;
+    const l = cerLontane(CER.elenco, p.lat, p.lon), resto = () => l.filter(s => !CER.vicine.some(v => v.k === s.k));
+    await prendi(l.slice(0, 9)); if (!vivo()) return;
+    let ev = await stima(); if (!vivo()) return;
+    /* secondo giro: le stazioni più vicine all'epicentro appena trovato, oppure un cerchio più largo */
+    const e0 = ev[0], altre = e0 ? cerLontane(resto(), e0.lat, e0.lon).filter(s => s.dist < 90).slice(0, 5) : resto().slice(0, 5);
+    if (altre.length) {
+      if (e0) { CER.ev = ev; CER.affina = true; cerMostra(0, tok); }   /* prima stima subito, poi si affina */
+      await prendi(altre); if (!vivo()) return; ev = await stima(); if (!vivo()) return;
+    }
+    CER.ev = ev; CER.affina = false; await cerMostra(0, tok);
+  } catch (e) { if (vivo()) espEl('cerRis').innerHTML = espErr('Non riesco a finire il controllo: ' + _esc(e.message) + '.', `cerControlla(${i})`); }
+}
+function cerDisegnaVicine() {
+  if (!espEl('cerVcv')) return;
+  const e = CER.ev[CER.ie], l = CER.vicine.map(s => ({ ...s, d: e ? haverDist(e.lat, e.lon, s.lat, s.lon) : s.dist })).sort((a, b) => a.d - b.d), rh = 46, T = CER_PRIMA + CER_DOPO;
+  const { ctx: c, w } = _labCanvas('cerVcv', Math.max(10, l.length * rh)), x0 = 66, x1 = w - 2, X = t => x0 + t / T * (x1 - x0);
+  const fatte = l.filter(s => s.stato !== 'attesa').length;
+  espEl('cerSub').innerHTML = fatte < l.length ? `<span class="spin"></span> Tracciati letti: ${fatte} di ${l.length}` : e ? 'Le righe piene sono gli arrivi usati per il calcolo: blu le onde P, arancio le S. Più la stazione è lontana, più arrivano tardi.' : 'Le righe colorate sono gli arrivi riconosciuti: blu le onde P, arancio le S.';
+  l.forEach((s, i) => {
+    const mid = i * rh + rh / 2; if (i) { c.fillStyle = '#EFE8DC'; c.fillRect(0, i * rh, w, 1); }
+    c.textAlign = 'left'; c.fillStyle = '#1C1917'; c.font = '600 12px Inter,system-ui,sans-serif'; c.fillText(s.sta, 0, mid - 2);
+    c.fillStyle = '#5F574F'; c.font = '11.5px Inter,system-ui,sans-serif'; c.fillText(Math.round(s.d) + ' km', 0, mid + 13);
+    if (s.stato !== 'ok') { c.fillText(s.stato === 'no' ? 'nessun dato' : 'in caricamento…', x0 + 6, mid + 4); return; }
+    espDisegnaTraccia(c, s.tr, CER.t0, CER.t0 + T * 1000, x0, x1, mid, rh * .42, Infinity);
+    for (const a of s.arrivi) { const usato = !e || e.usati.some(u => u.k === s.k && u.S === a.S && Math.abs(u.t - a.t) < .02); c.globalAlpha = usato ? 1 : .3; c.fillStyle = a.S ? '#C2410C' : '#1D4ED8'; c.fillRect(X(a.t) - 1, i * rh + 4, 2, rh - 8); }
+    c.globalAlpha = 1;
+  });
+}
+async function cerMostra(i, tok = CER.tok) {
+  const vivo = () => tok === CER.tok, ris = espEl('cerRis'), e = CER.ev[CER.ie = i], ok = CER.vicine.filter(s => s.stato === 'ok').length;
+  CER.map = CER.map && (CER.map.remove(), null); cerDisegnaVicine();
+  if (!e) {
+    ris.innerHTML = `<section class="panel esp-gap"><div class="lab-body esp-vuoto"><div class="esp-tit">${ok < 4 ? 'Troppo poche stazioni' : 'Non confermata'}</div>
+      <p class="esp-p">${ok < 4 ? `Hanno risposto solo ${ok} stazioni: ne servono almeno 4 per dire se era un terremoto.` : `Le altre stazioni non hanno visto la stessa cosa. Di solito vuol dire un disturbo locale (un camion, un'esplosione in cava, il vento) oppure una scossa troppo piccola per arrivare lontano.`}</p></div></section>`; return;
+  }
+  const quando = CER.t0 + e.t * 1000, m = e.mag, incerta = e.vuoto > 180 || e.stazioni < 5;
+  ris.innerHTML = `<section class="panel esp-gap"><div class="lab-body esp-vuoto">
+      <div class="esp-tit">${m ? `Terremoto di magnitudo ${espN(m.ml)}` : 'È un terremoto'}</div>
+      <p class="esp-p"><b id="cerDove">Cerco il comune più vicino…</b><br>${_oraIt(quando, true)}, ora italiana</p>
+      ${CER.affina ? '<p class="felt-p"><span class="spin"></span> Prima stima: sto ascoltando altre stazioni per migliorarla.</p>' : ''}
+      ${e.sua ? '' : '<p class="felt-p">Questa scossa non spiega il segnale di partenza, che resta senza conferma: l\'ho trovata nelle stazioni vicine in quei minuti.</p>'}
+      <div class="lab-tiles"><div><b>${m ? `± ${espN(Math.max(.2, m.dev))}` : 'n.d.'}</b><span>${m ? `quanto cambia la magnitudo da una stazione all'altra (${m.stazioni.length} ${m.stazioni.length === 1 ? 'misura' : 'misure'})` : 'segnale troppo debole per misurare la magnitudo'}</span></div>
+        <div><b>${e.km == null ? 'n.d.' : `± ${espInt(cerErrore(e))} km`}</b><span>incertezza sulla posizione, con ${e.stazioni} stazioni e ${e.usati.length} arrivi</span></div></div>
+      ${incerta ? `<p class="felt-p">${e.vuoto > 180 ? 'Le stazioni sono tutte dalla stessa parte (succede in mare e sui confini)' : 'Le stazioni sono poche'}: la posizione può sbagliare anche di più.</p>` : ''}
+      <p class="felt-p">Profondità indicativa: ${espInt(e.z)} km. È il dato più difficile da ricavare, prendilo con cautela.</p>
+      <div id="cerIngv" class="felt-p">${espAttesa('Confronto con il catalogo INGV…')}</div>
+      ${CER.ev.length > 1 ? `<p class="felt-p">Negli stessi minuti ho riconosciuto più scosse:</p><div class="st-chips cer-due" id="cerEv" role="group">${CER.ev.map((x, j) => `<button type="button" data-v="${j}" onclick="cerMostra(${j})">Ore ${cerOra(CER.t0 + x.t * 1000)}</button>`).join('')}</div>` : ''}
+    </div></section><section class="panel panel-map esp-gap"><div id="cerMap" class="esp-map"></div>
+      <div class="lab-leg esp-leg cer-leg"><span><i class="dot" style="background:#C2410C"></i>stima dell'app</span><span><i class="dot"></i>INGV</span><span><i class="dot" style="background:#8A8075"></i>stazioni</span></div></section>`;
+  if (CER.ev.length > 1) espOn('cerEv', i);
+  const map = CER.map = espMappa('cerMap', [e.lat, e.lon], 9), usate = CER.vicine.filter(s => e.usati.some(a => a.k === s.k));
+  usate.forEach(s => L.circleMarker([s.lat, s.lon], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#8A8075', fillOpacity: 1 }).bindTooltip(_esc(s.sta)).addTo(map));
+  if (e.km != null) L.circle([e.lat, e.lon], { radius: cerErrore(e) * 1000, color: '#C2410C', weight: 1.5, fillColor: '#C2410C', fillOpacity: .1, interactive: false }).addTo(map);
+  L.circleMarker([e.lat, e.lon], { radius: 9, color: '#fff', weight: 2, fillColor: '#C2410C', fillOpacity: 1 }).bindTooltip('Stima dell\'app').addTo(map);
+  map.fitBounds(L.latLngBounds([[e.lat, e.lon], ...usate.map(s => [s.lat, s.lon])]).pad(.1), { animate: false });
+  loadComuniData().then(com => {
+    let b = null, bd = 1e9; for (const c of com) { const d = haverDist(e.lat, e.lon, c[2], c[3]); if (d < bd) { bd = d; b = c; } }
+    if (vivo() && CER.map === map && espEl('cerDove')) espEl('cerDove').textContent = b ? `${bd < 3 ? 'Vicino a' : `A ${espInt(bd)} km da`} ${b[0]} (${b[1]})` : `${espN(e.lat, 2)} N, ${espN(e.lon, 2)} E`;
+  }).catch(() => { if (espEl('cerDove')) espEl('cerDove').textContent = `${espN(e.lat, 2)} N, ${espN(e.lon, 2)} E`; });
+  let testo;
+  try {
+    const l = (await espQuery({ starttime: espIso(quando - 25000), endtime: espIso(quando + 25000), minmag: -1, minlat: (e.lat - 1.2).toFixed(2), maxlat: (e.lat + 1.2).toFixed(2), minlon: (e.lon - 1.6).toFixed(2), maxlon: (e.lon + 1.6).toFixed(2) }))
+      .map(x => ({ ...x, d: haverDist(e.lat, e.lon, x.lat, x.lon), s: Math.abs(x.t - quando) / 1000 })).filter(x => x.d < 110 && x.s < 8 + x.d / 6).sort((a, b) => a.d / 6 + a.s - b.d / 6 - b.s);
+    if (!vivo() || CER.map !== map) return; const x = l[0];
+    if (x) {
+      testo = `<b>L'INGV la conosce:</b> magnitudo ${espN(x.mag)}, ${_esc(x.place)}. La mia posizione è a ${x.d < 1 ? 'meno di 1' : espInt(x.d)} km dalla sua${m ? ` e la magnitudo ${Math.abs(m.ml - x.mag) < .05 ? 'è uguale' : `è ${m.ml > x.mag ? 'più alta' : 'più bassa'} di ${espN(Math.abs(m.ml - x.mag))}`}` : ''}.`;
+      L.circleMarker([x.lat, x.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#3F4A73', fillOpacity: 1 }).bindTooltip(`INGV, magnitudo ${espN(x.mag)}`).addTo(map);
+    } else testo = Date.now() - quando < 18e5 ? 'Nel catalogo INGV non c\'è ancora: per le scosse piccole servono di solito fino a 30 minuti.' : '<b>Nel catalogo INGV non c\'è.</b> Può essere una scossa molto piccola, un\'esplosione in cava, oppure un mio errore.';
+  } catch (err) { testo = 'Non riesco a confrontarla con il catalogo INGV in questo momento.'; }
+  if (vivo() && CER.map === map && espEl('cerIngv')) espEl('cerIngv').innerHTML = testo;
+}
+const cerErrore = e => Math.max(2, e.km * 1.5);
 
 /* ================================================================
    PAGELLA — le stime della rete neurale alla prova dei fatti
