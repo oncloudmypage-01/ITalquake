@@ -2656,11 +2656,11 @@ body.sv-on{overflow:hidden;}
       </div>
       <div class="src-seg" id="seisSrcSeg" role="tablist" aria-label="Da dove arrivano i sismogrammi">
         <button type="button" role="tab" data-src="ingv" class="on" aria-selected="true" onclick="setSeisSource('ingv')">Nazionale<small>INGV</small></button>
-        <button type="button" role="tab" data-src="reg" aria-selected="false" onclick="setSeisSource('reg')">Regionali<small>Università ed enti</small></button>
+        <button type="button" role="tab" data-src="reg" aria-selected="false" onclick="setSeisSource('reg')">Altre reti<small>Enti e università</small></button>
         <button type="button" role="tab" data-src="loc" aria-selected="false" onclick="setSeisSource('loc')">Locali<small>Osservatori</small></button>
       </div>
       <div class="reg-box" id="regBox" hidden>
-        <label class="reg-h" for="regSelect">Scegli la zona</label>
+        <label class="reg-h" for="regSelect">Scegli la rete</label>
         <select id="regSelect" class="reg-select" onchange="pickRegNet(this.value)"></select>
         <div class="reg-who" id="regWho"></div>
         <div class="reg-credit" id="regCredit"></div>
@@ -2693,7 +2693,7 @@ body.sv-on{overflow:hidden;}
               </div>
             </div>
             <button class="btn btn-green" id="generateBtn" style="display:inline-flex;align-items:center;justify-content:center;gap:9px;"><span class="ic" data-ic="seismo" style="font-size:19px;"></span>Mostra il sismogramma</button>
-            <button type="button" class="chip-link" onclick="cerDaSismo()"><span class="ic" data-ic="quake"></span>Cerca le scosse in questa stazione</button>
+            <button type="button" class="chip-link" id="cerDaSismoBtn" onclick="cerDaSismo()"><span class="ic" data-ic="quake"></span>Cerca le scosse in questa stazione</button>
             <div id="status" class="status">Caricamento stazioni...</div>
             <details class="adv"><summary>Impostazioni avanzate (rete, canale, orari esatti, filtri)</summary>
               <div class="adv-body">
@@ -6115,11 +6115,11 @@ function sendNotif(ev){
 /* ================================================================
    LINK EQ → SISMOGRAMMA
 ================================================================ */
-function findNearest(lat,lon){
+function findNearest(lat,lon,t){
   if(!stations.length)return null;
   let best=null,bestD=Infinity;
   for(const s of stations){
-    if(isNaN(s.lat)||isNaN(s.lon))continue;
+    if(isNaN(s.lat)||isNaN(s.lon)||!staAttiva(s,t))continue;
     const d=haversine(lat,lon,s.lat,s.lon);
     if(d<bestD){bestD=d;best={...s,dist:d};}
   }
@@ -6132,22 +6132,30 @@ function showToast(html,ms=4500){
 }
 async function openSeisForEq(i){return openSeisForEvent(eqData[i]);}
 async function openSeisForSt(i){return openSeisForEvent(storicoData[i]);}
-/* Dalla lista terremoti si apre sempre la rete nazionale INGV: se prima
-   l'utente era su "Locali" o su una rete regionale, il tracciato falliva. */
+/* Dalla lista terremoti si parte dalla rete nazionale INGV. Se lì non c'è una stazione
+   vicina con i dati (succede con i terremoti vecchi) si usa una delle altre reti. */
 async function openSeisForEvent(ev){
   if(!ev)return;
+  const tok=++_evTok;let rete='IV';const vecchio=()=>tok!==_evTok||networkSelect.value!==rete;   /* aperto un altro terremoto o scelta un'altra rete */
   goSection('sismogrammi');
   if(seisSrc!=='ingv'||networkSelect.value!=='IV'){
     setSeisSource('ingv',{noLoad:true});
     networkSelect.value='IV';chCache.clear();stations=[];
   }
   if(!stations.length)await loadNetwork();
+  if(vecchio())return;
   setStatus('Cerco la stazione più vicina che ha registrato la scossa…');
-  const conDati=await espVicinaConDati(ev);
-  const near=conDati||findNearest(ev.lat,ev.lon);
-  if(!near){setStatus('Nessuna stazione trovata.','err');return;}
+  const conDati=await espVicinaConDati(ev);if(vecchio())return;
+  const near=conDati||findNearest(ev.lat,ev.lon,Date.parse(ev.time));
+  if(!near){setStatus('Nessuna stazione trovata per questo terremoto.','err');return;}
+  if(conDati&&conDati.net!=='IV'){
+    rete=regNet=conDati.net;setSeisSource('reg',{noLoad:true});
+    window._wantSta=conDati.code;chCache.clear();await loadNetwork();
+    if(vecchio())return;
+    if(!stations.length)return;
+  }
   stationSelect.value=near.code;
-  await populateChannels(near.code);
+  await populateChannels(near.code);if(vecchio()||stationSelect.value!==near.code)return;
   if(conDati&&[...channelSelect.options].some(o=>o.value===conDati.cha))channelSelect.value=conDati.cha;
   const evT=new Date(ev.time);
   // Arrotonda al minuto pieno: se l'evento è alle 16:57:42 →
@@ -6159,7 +6167,7 @@ async function openSeisForEvent(ev){
   document.getElementById('viewModeSelect').value='dayplot';
   document.getElementById('dayplotInterval').value='10';
   document.getElementById('dayplotControls').style.display='flex';
-  showToast(`Stazione più vicina: <strong>${near.code}</strong> (${near.dist.toFixed(0)} km)<br>Giornata a righe, 10 minuti per riga`);
+  showToast(`Stazione più vicina: <strong>${near.code}</strong>${conDati&&conDati.net!=='IV'?` della rete ${conDati.net}`:''} (${near.dist.toFixed(0)} km)<br>Giornata a righe, 10 minuti per riga`);
   setStatus('Stazione '+near.code+' · '+near.dist.toFixed(0)+' km · Scarico...','ok');
   await fetchWaveformAndPlot();
 }
@@ -6684,46 +6692,58 @@ function parseSta(text,net){
   return text.trim().split(/\r?\n/).filter(Boolean).filter(l=>!l.startsWith('#')).map(l=>{
     const p=l.split('|');if(p.length<6)return null;
     const lat=Number(p[2]),lon=Number(p[3]);if(isNaN(lat)||isNaN(lon))return null;
-    return{network:p[0],code:p[1],name:p[5]?.trim()||'',lat,lon};
+    return{network:p[0],code:p[1],name:(p[5]||'').trim().replace(/, Italy$/,''),lat,lon,da:_utcMs(p[6])||0,a:_utcMs(p[7])||Infinity};
   }).filter(r=>r&&r.network===net);
 }
+/* stazione accesa in quel momento? (molte sono state chiuse o aperte negli anni) */
+const staAttiva=(s,t)=>!(t<s.da||t>s.a);
+const staChiusa=s=>s.a<Date.now();
+const staAnni=s=>`${+_romeParts(s.da).year}–${+_romeParts(s.a).year}`;
 function parseCh(text){
   const chs=[...new Set(text.trim().split(/\r?\n/).filter(l=>!l.startsWith('#')&&l).map(l=>{const p=l.split('|');return p.length>=4?p[3]:null;}).filter(Boolean))];
   const pr=['HHZ','HHN','HHE','EHZ','EHN','EHE','BHZ','BHN','BHE'];
   return chs.sort((a,b)=>{const ia=pr.indexOf(a),ib=pr.indexOf(b);if(ia>=0&&ib>=0)return ia-ib;if(ia>=0)return-1;if(ib>=0)return 1;return a.localeCompare(b);});
 }
+/* ogni richiesta ha un numero: quando arriva una risposta vecchia, si ignora */
+let _chTok=0,_netTok=0,_evTok=0;
 async function populateChannels(code){
-  const net=networkSelect.value,key=net+'.'+code;
-  if(chCache.has(key)){const c=chCache.get(key);channelSelect.innerHTML=c.map(ch=>`<option>${ch}</option>`).join('');const pr=['HHN','HHZ','EHZ','BHZ'].find(p=>c.includes(p));if(pr)channelSelect.value=pr;return;}
+  const net=networkSelect.value,key=net+'.'+code,tok=++_chTok;
+  if(chCache.has(key)){const c=chCache.get(key);channelSelect.innerHTML=c.map(ch=>`<option>${ch}</option>`).join('');const pr=['HHN','HHZ','EHZ','BHZ'].find(p=>c.includes(p))||c.find(x=>x.endsWith('Z'));if(pr)channelSelect.value=pr;return;}
   try{
     setStatus('Canali '+key+'...','');
     const r=await fetch(`${ST_BASE}?network=${encodeURIComponent(net)}&station=${encodeURIComponent(code)}&level=channel&format=text`);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const chs=parseCh(await r.text());
     chCache.set(key,chs);
+    if(tok!==_chTok)return;
     channelSelect.innerHTML=chs.map(c=>`<option>${c}</option>`).join('');
-    const pr=['HHN','HHZ','EHZ','BHZ'].find(p=>chs.includes(p));if(pr)channelSelect.value=pr;
+    const pr=['HHN','HHZ','EHZ','BHZ'].find(p=>chs.includes(p))||chs.find(x=>x.endsWith('Z'));if(pr)channelSelect.value=pr;
     setStatus('Canali caricati per '+key+'.','ok');
-  }catch(e){channelSelect.innerHTML='<option>—</option>';setStatus('Errore canali: '+e.message,'err');}
+  }catch(e){if(tok!==_chTok)return;channelSelect.innerHTML='<option value="">—</option>';setStatus('Errore canali: '+e.message,'err');}
   updateMeta();
 }
 async function loadNetwork(){
+  const net=networkSelect.value,tok=++_netTok;_chTok++;
+  /* via subito le stazioni di prima: non devono mescolarsi con la rete nuova */
+  stations=[];stationSelect.innerHTML='';channelSelect.innerHTML='';if(map)renderMapStations(false);updateMeta();updateStationNote();
   try{
-    generateBtn.disabled=true;
-    const net=networkSelect.value;setStatus('Carico stazioni '+net+'...');
+    generateBtn.disabled=true;setStatus('Carico stazioni '+net+'...');
     const r=await fetch(`${ST_BASE}?network=${encodeURIComponent(net)}&level=station&format=text`);
     if(!r.ok)throw new Error('HTTP '+r.status);
-    stations=parseSta(await r.text(),net);
+    const nuove=parseSta(await r.text(),net);
+    if(tok!==_netTok)return;
+    stations=nuove;
     if(!stations.length)throw new Error('Nessuna stazione');
-    stationSelect.innerHTML=stations.map(s=>`<option value="${s.code}">${s.name?s.name+' — '+s.code:s.code}</option>`).join('');
+    stationSelect.innerHTML=stations.map(s=>`<option value="${s.code}">${_esc(s.name?s.name+' — '+s.code:s.code)}${staChiusa(s)?` (${staAnni(s)})`:''}</option>`).join('');
     if(window._wantSta){if(stations.some(s=>s.code===window._wantSta))stationSelect.value=window._wantSta;window._wantSta=null;}
     updateStationNote();
     renderMapStations(true);
     await populateChannels(stationSelect.value);
-    setStatus(stations.length+' stazioni caricate.','ok');
+    if(tok!==_netTok)return;
+    if(channelSelect.value)setStatus(stations.length+' stazioni caricate.','ok');
     logMsg(stations.length+' stazioni','ok');
-  }catch(e){setStatus('Errore: '+e.message,'err');logMsg(e.message,'err');}
-  finally{generateBtn.disabled=false;}
+  }catch(e){if(tok!==_netTok)return;setStatus('Non riesco a caricare le stazioni della rete '+net+'. Premi "Mostra il sismogramma" per riprovare.','err');logMsg(e.message,'err');}
+  finally{if(tok===_netTok)generateBtn.disabled=false;}
 }
 
 /* ora italiana scritta nel campo → istante UTC da chiedere all'INGV */
@@ -6819,11 +6839,13 @@ function renderMode(){
 }
 
 async function fetchWaveformAndPlot(){
+  if(!stations.length){await loadNetwork();return;}
   const sta=getSta(),net=networkSelect.value,ch=channelSelect.value;
   if(!sta||!ch){setStatus('Seleziona stazione e canale.','warn');return;}
   let s0=isoUTC(startInput.value),s1=isoUTC(endInput.value);
   if(!s0||!s1){updateDefaultRange();s0=isoUTC(startInput.value);s1=isoUTC(endInput.value);}
   if(new Date(s0)>=new Date(s1)){setStatus('Inizio ≥ fine.','warn');return;}
+  if(!staAttiva(sta,Date.parse(s1))&&!staAttiva(sta,Date.parse(s0))){setStatus(staChiusa(sta)?`Questa stazione ha funzionato dal ${staAnni(sta).replace('–',' al ')}. Scegli un periodo in quegli anni, in Impostazioni avanzate.`:`Questa stazione è accesa dal ${+_romeParts(sta.da).year}: per il periodo scelto non ha dati.`,'warn');return;}
   try{
     generateBtn.disabled=true;setStatus(`Scarico ${net}.${sta.code}.${ch}...`);
     logMsg(`Richiesta ${net}.${sta.code}.${ch} ${s0} → ${s1}`);
@@ -7088,8 +7110,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 });
 
 /* ================================================================
-   ALTRI ENTI: reti regionali e sismografi locali
-   - Reti regionali: dati aperti ("open") di università ed enti, distribuiti
+   ALTRI ENTI: altre reti permanenti e sismografi locali
+   - Altre reti (MedNet, regionali…): dati aperti ("open") di università ed enti, distribuiti
      dal nodo EIDA Italia dell'INGV con lo stesso servizio della rete nazionale,
      quindi l'app disegna il tracciato da sé (filtri, giornata a righe, esplora).
    - Sismografi locali: immagini pubblicate dagli enti. Si mostrano qui solo
@@ -7097,19 +7119,37 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
      per gli altri c'è il collegamento alla pagina ufficiale.
 ================================================================ */
 const REG_NETS=[
-  {code:'GU',area:'Liguria, Piemonte e Valle d\'Aosta',sub:'anche alta Toscana ed Emilia',ente:'Università di Genova (DISTAV)',
-    doi:'10.7914/SN/GU',site:'https://distav.unige.it/rsni/'},
-  {code:'OX',area:'Friuli Venezia Giulia e Veneto',sub:'anche Lombardia orientale e Trentino',ente:'OGS – Istituto Nazionale di Oceanografia e Geofisica',
-    doi:'10.7914/SN/OX',site:'http://rts.crs.inogs.it/'},
-  {code:'RF',area:'Friuli Venezia Giulia',sub:'accelerometri',ente:'Università di Trieste',
-    doi:'10.7914/SN/RF',site:'http://seisram.units.it'},
-  {code:'ST',area:'Trentino',sub:'',ente:'Provincia autonoma di Trento – Servizio geologico',
-    doi:'10.7914/SN/ST',site:'https://www.provincia.tn.it/News/Approfondimenti/Rete-sismometrica'},
-  {code:'SI',area:'Alto Adige',sub:'',ente:'Provincia autonoma di Bolzano, con GeoSphere Austria',
+  {code:'MN',g:'Tutta Italia',area:'Italia e Mediterraneo',sub:'MedNet, dal 1988: la più utile per i terremoti vecchi',ente:'INGV, con enti di altri Paesi (MedNet)',
+    doi:'10.13127/SD/fBBBtDtd6q',site:''},
+  {code:'NI',g:'Nord',area:'Nord-Est',sub:'dal 2002',ente:'OGS e Università di Trieste',
+    doi:'10.7914/SN/NI',site:''},
+  {code:'VM',g:'Centro',area:'Marche',sub:'',ente:'INGV',
+    doi:'10.13127/SD/z7HOi9u3ix',site:''},
+  {code:'VR',g:'Centro',area:'Pisa',sub:'rivelatore di onde gravitazionali Virgo',ente:'Osservatorio Gravitazionale Europeo (EGO)',
+    doi:'10.7914/SN/VR',site:''},
+  {code:'IY',g:'Sud e isole',area:'Calabria',sub:'',ente:'Università della Calabria',
+    doi:'10.7914/SN/IY',site:''},
+  {code:'XE',g:'Sud e isole',area:'Pollino',sub:'dal 2022',ente:'INGV',
     doi:'',site:''},
-  {code:'IX',area:'Irpinia',sub:'Campania e Basilicata',ente:'Università di Napoli Federico II (ISNet)',
+  {code:'BA',g:'Sud e isole',area:'Potenza',sub:'una sola stazione, ora chiusa',ente:'Università della Basilicata',
+    doi:'',site:''},
+  {code:'E3',g:'Sud e isole',area:'Sardegna',sub:'zona di Sos Enattos',ente:'INFN e INGV',
+    doi:'',site:''},
+  {code:'ML',g:'Sud e isole',area:'Malta',sub:'',ente:'Università di Malta',
+    doi:'10.7914/SN/ML',site:''},
+  {code:'GU',g:'Nord',area:'Liguria, Piemonte e Valle d\'Aosta',sub:'anche alta Toscana ed Emilia',ente:'Università di Genova (DISTAV)',
+    doi:'10.7914/SN/GU',site:'https://distav.unige.it/rsni/'},
+  {code:'OX',g:'Nord',area:'Friuli Venezia Giulia e Veneto',sub:'anche Lombardia orientale e Trentino',ente:'OGS – Istituto Nazionale di Oceanografia e Geofisica',
+    doi:'10.7914/SN/OX',site:'http://rts.crs.inogs.it/'},
+  {code:'RF',g:'Nord',area:'Friuli Venezia Giulia',sub:'accelerometri',ente:'Università di Trieste',
+    doi:'10.7914/SN/RF',site:'http://seisram.units.it'},
+  {code:'ST',g:'Nord',area:'Trentino',sub:'',ente:'Provincia autonoma di Trento – Servizio geologico',
+    doi:'10.7914/SN/ST',site:'https://www.provincia.tn.it/News/Approfondimenti/Rete-sismometrica'},
+  {code:'SI',g:'Nord',area:'Alto Adige',sub:'',ente:'Provincia autonoma di Bolzano, con GeoSphere Austria',
+    doi:'',site:''},
+  {code:'IX',g:'Sud e isole',area:'Irpinia',sub:'Campania e Basilicata',ente:'Università di Napoli Federico II (ISNet)',
     doi:'',site:'http://isnet.fisica.unina.it/'},
-  {code:'OT',area:'Puglia',sub:'Gargano, Bari e Taranto',ente:'Università di Bari "Aldo Moro" (OTRIONS)',
+  {code:'OT',g:'Sud e isole',area:'Puglia',sub:'Gargano, Bari e Taranto',ente:'Università di Bari "Aldo Moro" (OTRIONS)',
     doi:'10.7914/SN/OT',site:'http://www.otrions.uniba.it'}
 ];
 const _INGV_NET_OPTS=networkSelect.innerHTML;
@@ -7120,8 +7160,9 @@ try{const s=localStorage.getItem('itq_seis_src');if(s==='reg'||s==='loc')seisSrc
 function _regInfo(code){return REG_NETS.find(n=>n.code===code)||null;}
 function renderRegList(){
   const el=document.getElementById('regSelect');if(!el)return;
-  if(!el.options.length)el.innerHTML=REG_NETS.slice().sort((a,b)=>a.area.localeCompare(b.area,'it')).map(n=>
-    `<option value="${n.code}">${_esc(n.area)}${n.sub?' ('+_esc(n.sub)+')':''}</option>`).join('');
+  if(!el.options.length)el.innerHTML=['Tutta Italia','Nord','Centro','Sud e isole'].map(g=>`<optgroup label="${g}">`+
+    REG_NETS.filter(n=>n.g===g).sort((a,b)=>a.area.localeCompare(b.area,'it')).map(n=>
+    `<option value="${n.code}">${_esc(n.area)} · ${n.code}${n.sub?' ('+_esc(n.sub)+')':''}</option>`).join('')+'</optgroup>').join('');
   el.value=regNet;
   const n=_regInfo(regNet),w=document.getElementById('regWho');
   if(w&&n)w.innerHTML=`Rete <b>${n.code}</b> · ${_esc(n.ente)}`;
@@ -7150,6 +7191,7 @@ function setSeisSource(src,opts){
   document.querySelectorAll('#seisSrcSeg button').forEach(b=>{const on=b.dataset.src===src;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
   document.getElementById('regBox').hidden=src!=='reg';
   document.getElementById('seisGrid').hidden=src==='loc';
+  document.getElementById('cerDaSismoBtn').style.display=src==='ingv'?'':'none';   /* il riconoscitore parte dalla rete nazionale */
   document.getElementById('locView').hidden=src!=='loc';
   renderSeisCredit();
   if(src==='loc'){renderLocView();return;}
@@ -7421,9 +7463,9 @@ async function useNearestStation(){
     for(let i=0;i<30&&userLat==null;i++)await new Promise(r=>setTimeout(r,400));
     if(userLat==null)return;
   }
-  let best=null,bd=1e9;
-  stations.forEach(st=>{if(isNaN(st.lat)||isNaN(st.lon))return;const d=haverDist(userLat,userLon,st.lat,st.lon);if(d<bd){bd=d;best=st;}});
-  if(!best)return;
+  let best=null,bd=1e9;const quando=Date.parse(isoUTC(endInput.value))||Date.now();
+  stations.forEach(st=>{if(isNaN(st.lat)||isNaN(st.lon)||!staAttiva(st,quando))return;const d=haverDist(userLat,userLon,st.lat,st.lon);if(d<bd){bd=d;best=st;}});
+  if(!best){if(typeof showToast==='function')showToast('Nessuna stazione di questa rete era accesa nel periodo scelto.');return;}
   stationSelect.value=best.code;stationSelect.dispatchEvent(new Event('change'));
   if(typeof showToast==='function')showToast('Stazione più vicina: '+(best.name||best.code)+' ('+bd.toFixed(0)+' km)');
 }
