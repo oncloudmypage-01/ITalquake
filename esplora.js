@@ -1,5 +1,5 @@
-/* ITalquake — sezioni "Capire" e "Guardare indietro": È normale?, Onde in viaggio, Ascolta,
-   Sottosuolo, Rivivi una sequenza, La settimana, Pagella.
+/* ITalquake — La settimana, Onde in viaggio, Ascolta, Sottosuolo,
+   Rivivi una sequenza, Riconosci le scosse.
    Usa le funzioni di index.html (mappe, orari, intensità, MiniSEED…), chiamate solo
    dopo il caricamento della pagina. */
 'use strict';
@@ -12,9 +12,8 @@ const ESP_MENU = [
     ['settimana', 'stats', '#C2410C', 'La settimana', 'Quante scosse, dove più del solito e cosa accadde oggi'],
     ['monitor', 'seismo', '#B42318', 'GlobalQuake Italia', 'La diretta, a confronto con INGV', 'Live']]],
   ['Capire un terremoto', [
-    ['normale', 'forecast', '#C2410C', 'È normale?', 'Quanto spesso trema un luogo, e quanto forte'],
     ['onde', 'quake', '#1D4ED8', 'Onde in viaggio', 'Le onde sulla mappa e quando arrivano da te'],
-    ['ascolta', 'youtube', '#3F4A73', 'Ascolta', 'Le registrazioni trasformate in suono'],
+    ['ascolta', 'youtube', '#3F4A73', 'Ascolta', 'Il rombo del terremoto, vicino e lontano'],
     ['sottosuolo', 'map', '#6B4E2E', 'Sottosuolo', 'Taglia la Terra e guarda le scosse in profondità']]],
   ['Guardare indietro', [
     ['rivivi', 'clock', '#C2410C', 'Rivivi una sequenza', 'L\'Aquila, Emilia, Centro Italia, giorno per giorno'],
@@ -25,7 +24,6 @@ const ESP_MENU = [
     ['cerca', 'seismo', '#C2410C', 'Riconosci le scosse', 'Una rete neurale legge i tracciati, trova la scossa e la misura'],
     ['lab', 'lab', '#7C3AED', 'Laboratorio sequenze', 'Ritmo, b-value e segnali, verificati sul passato'],
     ['rete', 'neural', '#A21CAF', 'Rete neurale', 'Prosegue l\'andamento degli eventi'],
-    ['pagella', 'grid', '#2F6B3E', 'Pagella', 'Le stime della rete neurale ci hanno preso?'],
     ['localizzazione', 'locate', '#0F766E', 'Localizzazione', 'Prova a trovare l\'epicentro dai tracciati']]]
 ];
 (function () {
@@ -46,18 +44,10 @@ const ESP_MENU = [
 const ESP_HTML = {
   settimana: ['La settimana', 'Gli ultimi sette giorni in Italia, confrontati con il solito.', `
     <div id="setOut"></div><div id="setZone"></div><div id="setOggi"></div>`],
-  normale: ['È normale?', 'Scegli un luogo e una magnitudo: ti dico quanto spesso succede lì intorno, entro 30 km.', `
-    <section class="panel"><div class="controls">
-      <div class="field"><label for="norIn">Dove</label><div class="st-center">
-        <input id="norIn" type="text" autocomplete="off" placeholder="Scrivi un comune, es. Norcia" oninput="norCerca()" onfocus="norCerca()"/>
-        <button type="button" class="st-loc" onclick="norQui()" aria-label="Usa la mia posizione"><span class="ic">${IC.pin}</span></button></div>
-        <div id="norSug" class="st-sug" hidden></div></div>
-      <div class="field"><span class="lab-lbl">Scosse di magnitudo</span><div class="st-chips" id="norMag" role="group">
-        ${['2', '2.5', '3', '4', '5'].map(m => `<button type="button" data-v="${m}" onclick="norSetMag(${m})">${m.replace('.', ',')} o più</button>`).join('')}</div></div>
-    </div></section><div id="norOut"></div>`],
   onde: ['Onde in viaggio', 'Le onde P partono per prime, le S arrivano dopo e scuotono di più. Più sei lontano, più tempo passa tra le due.', `
     <section class="panel"><div class="controls"><div class="field"><label for="ondeSel">Terremoto</label><select id="ondeSel" onchange="ondeScegli(this.value)"></select></div></div></section>
-    <section class="panel panel-map esp-gap"><div id="ondeMap" class="esp-map"></div>
+    <div id="ondeTrova"></div>
+    <section class="panel panel-map esp-gap" id="ondePan"><div id="ondeMap" class="esp-map"></div>
       <div class="esp-play"><button type="button" class="esp-pp" id="ondePP" onclick="ondePlay()" aria-label="Avvia"></button>
         <input type="range" id="ondeT" min="0" max="100" step="0.1" value="0" aria-label="Secondi dalla scossa" oninput="ondeVai(+this.value,true)"/><b id="ondeSec">0 s</b></div>
       <div class="esp-chips" id="ondeVel" role="group" aria-label="Velocità">${[1, 5, 10].map(v => `<button type="button" data-v="${v}" onclick="ondeSetVel(${v})">${v === 1 ? 'Tempo reale' : v + ' volte'}</button>`).join('')}</div>
@@ -66,18 +56,32 @@ const ESP_HTML = {
     <section class="panel esp-gap"><div class="panel-header"><h2>Le stazioni che le registrano</h2><p id="ondeStaSub">Tracciati veri, dalla stazione più vicina alla più lontana.</p></div>
       <div class="lab-body"><canvas id="ondeCv" class="lab-cv"></canvas></div></section>
     <p class="esp-nota">Tempi stimati con velocità medie della crosta (P 6 km/s, S 3,5 km/s): l'arrivo vero può spostarsi di qualche secondo, soprattutto lontano o per scosse profonde. Dati: INGV.</p>`],
-  ascolta: ['Ascolta', 'Un terremoto vibra troppo lentamente per le nostre orecchie. Accelerando la registrazione diventa un suono: vicino all\'epicentro è uno schiocco secco, lontano un brontolio lungo.', `
-    <section class="panel"><div class="controls"><div class="field"><label for="ascSel">Terremoto</label><select id="ascSel" onchange="ascScegli(this.value)"></select></div>
-      <div class="field"><span class="lab-lbl">Quanto accelerare</span><div class="st-chips esp-tre" id="ascVel" role="group">${[30, 60, 120].map(v => `<button type="button" data-v="${v}" onclick="ascSetVel(${v})">${v} volte</button>`).join('')}</div></div></div></section>
+  ascolta: ['Ascolta', 'Chi era vicino all\'epicentro racconta un boato. Chi era lontano, un brontolio come di tuono. Qui lo ricostruisco dalle registrazioni vere, con la durata che ha avuto.', `
+    <section class="panel"><div class="controls"><div class="field"><label for="ascSel">Terremoto</label><select id="ascSel" onchange="ascScegli(this.value)"></select></div></div></section>
+    <div id="ascTrova"></div>
     <div id="ascOut" class="esp-gap"></div>
-    <p class="esp-nota">Il volume di ogni stazione è portato allo stesso livello, altrimenti quelle lontane non si sentirebbero. Con le cuffie si apprezzano meglio i toni bassi. Se non senti nulla, controlla che il telefono non sia in modalità silenziosa. Dati: INGV.</p>`],
-  sottosuolo: ['Sottosuolo', 'Sposta i punti A e B sulla mappa: il grafico mostra le scosse sotto quella linea, come se tagliassi la Terra con un coltello.', `
-    <div class="esp-chips esp-scorri" id="sotPre" role="group" aria-label="Zone pronte"></div>
-    <section class="panel panel-map"><div id="sotMap" class="esp-map"></div></section>
-    <section class="panel esp-gap"><div class="panel-header"><h2 id="sotTit">Sezione</h2><p id="sotSub"></p></div>
-      <div class="lab-body"><canvas id="sotCv" class="lab-cv" onclick="sotTocca(event)"></canvas><div id="sotSel" class="esp-sel" role="status">Tocca un punto per sapere di che scossa si tratta.</div></div></section>
-    <div id="sotNota"></div>
-    <p class="esp-nota">Le file orizzontali di puntini (spesso a 5 o 10 km) non sono strati della Terra: quando la profondità non si riesce a misurare bene, l'INGV ne assegna una fissa. Dati: INGV.</p>`],
+    <div class="felt-card"><div class="felt-h">Per sentirlo bene</div><p class="felt-p">Usa le cuffie: il rombo è fatto di toni molto bassi, che le casse del telefono quasi non riproducono. Se non senti nulla, controlla che il telefono non sia in modalità silenziosa. Parti con il volume a metà: all'epicentro è forte.</p></div>
+    <div class="felt-card"><div class="felt-h">Quanto è vero</div><p class="felt-p">Nessuno ha registrato l'audio: lo ricavo da come si è mosso il terreno, che fa vibrare l'aria come la membrana di una cassa. Durata, colpi e differenze tra vicino e lontano vengono dai sensori INGV. Quattro cose le aggiungo io: il volume di partenza, alzato di una quantità uguale per tutti; i toni più acuti, che i sensori non misurano; un po' di colore, perché si senta anche dal telefono; meno distacco tra forte e debole, altrimenti da lontano non sentiresti niente. Mancano i rumori di case, vetri e oggetti. Salto le stazioni andate fuori scala e quelle dove il terreno amplifica troppo.</p></div>
+    <p class="esp-nota">Dati: INGV. Il passaggio dal terreno al suono segue Hill e altri (1976).</p>`],
+  sottosuolo: ['Sottosuolo', 'Scegli un posto qualsiasi e il periodo: il grafico mostra le scosse che ci sono sotto, come se tagliassi la Terra con un coltello.', `
+    <section class="panel"><div class="controls">
+      <div class="field"><label for="sotIn">Dove</label><div class="st-center">
+        <input id="sotIn" type="text" autocomplete="off" placeholder="Scrivi un comune" oninput="sotCerca()" onfocus="sotCerca()"/>
+        <button type="button" class="st-loc" onclick="sotQui()" aria-label="Usa la mia posizione"><span class="ic">${IC.pin}</span></button></div>
+        <div id="sotSug" class="st-sug" hidden></div></div>
+      <div class="field"><span class="lab-lbl">Periodo</span><div class="st-chips cer-due" id="sotPer" role="group">
+        ${[['30', 'Ultimo mese'], ['365', 'Ultimo anno'], ['3650', 'Ultimi 10 anni'], ['tutto', 'Dal 1985']].map(([v, t]) => `<button type="button" data-v="${v}" onclick="sotPeriodo('${v}')">${t}</button>`).join('')}</div></div>
+      <div class="esp-coppia"><div class="field"><label for="sotDal">Dal</label><input id="sotDal" type="date" min="1985-01-01" onchange="sotDate()"/></div>
+        <div class="field"><label for="sotAl">Al</label><input id="sotAl" type="date" min="1985-01-01" onchange="sotDate()"/></div></div>
+      <div class="esp-coppia"><div class="field"><label for="sotMag">Magnitudo da</label><select id="sotMag" onchange="sotOpz()">${[0, 1, 1.5, 2, 2.5, 3, 4].map(m => `<option value="${m}">${m ? String(m).replace('.', ',') : 'Tutte'}</option>`).join('')}</select></div>
+        <div class="field"><label for="sotW">Largo ai lati</label><select id="sotW" onchange="sotOpz()">${[5, 10, 20, 40, 80, 150].map(w => `<option value="${w}">${w} km</option>`).join('')}</select></div></div>
+    </div></section>
+    <section class="panel panel-map esp-gap"><div id="sotMap" class="esp-map"></div>
+      <div class="esp-chips esp-sotto"><button type="button" onclick="sotQuiMappa()">Taglia dove guarda la mappa</button><button type="button" onclick="sotGira()">Gira il taglio</button></div>
+      <p class="esp-nota esp-dentro">Puoi anche trascinare i punti A e B.</p></section>
+    <section class="panel esp-gap"><div class="panel-header"><h2 id="sotTit">La sezione</h2><p id="sotSub">Scrivi un comune, oppure sposta la mappa e premi "Taglia dove guarda la mappa".</p></div>
+      <div class="lab-body" id="sotBox" hidden><canvas id="sotCv" class="lab-cv" onclick="sotTocca(event)"></canvas><div id="sotSel" class="esp-sel" role="status">Tocca un punto per sapere di che scossa si tratta.</div></div></section>
+    <p class="esp-nota">Le file orizzontali di puntini (spesso a 5 o 10 km) non sono strati della Terra: quando la profondità non si riesce a misurare bene, l'INGV ne assegna una fissa. Negli anni lontani le stazioni erano poche, quindi mancano molte scosse piccole. Dati: INGV.</p>`],
   rivivi: ['Rivivi una sequenza', 'Una scossa forte quasi mai arriva da sola. Premi play e guarda come si muove l\'attività nel tempo.', `
     <div class="esp-chips esp-scorri" id="rivSeq" role="group" aria-label="Sequenze"></div>
     <section class="panel panel-map"><div id="rivMap" class="esp-map alta"></div>
@@ -100,8 +104,7 @@ const ESP_HTML = {
       <button type="button" class="btn btn-green" id="cerVai" onclick="cerAvvia()">Cerca le scosse</button>
     </div></section>
     <div id="cerOut" aria-live="polite"></div>
-    <p class="esp-nota">È un esperimento, non un sistema di allerta. Le scosse piccole viste da poche stazioni possono sfuggire o finire fuori posto: per i dati ufficiali vale sempre l'INGV. Rete neurale: PhaseNet, addestrata sulle registrazioni italiane INSTANCE dell'INGV (SeisBench). Dati: INGV.</p>`],
-  pagella: ['Pagella', 'Ogni volta che usi la rete neurale l\'app si segna la stima. Quando il periodo è finito, qui la confronta con quello che è successo davvero.', `<div id="pagOut"></div>`]
+    <p class="esp-nota">È un esperimento, non un sistema di allerta. Le scosse piccole viste da poche stazioni possono sfuggire o finire fuori posto: per i dati ufficiali vale sempre l'INGV. Rete neurale: PhaseNet, addestrata sulle registrazioni italiane INSTANCE dell'INGV (SeisBench). Dati: INGV.</p>`]
 };
 for (const [k, [t, d, html]] of Object.entries(ESP_HTML))
   document.getElementById('espSezioni').insertAdjacentHTML('beforeend', `<div class="section" id="section${k[0].toUpperCase() + k.slice(1)}"><div class="container esp">
@@ -148,11 +151,11 @@ const espPalla = (testo, col) => L.divIcon({ className: '', html: `<div class="e
 /* ── ingresso e uscita dalle sezioni ── */
 const _espFatto = {};
 const ESP_AVVIO = {
-  settimana: () => setCarica(), normale: norAvvio, onde: () => ondeAvvio(), ascolta: () => ascAvvio(),
-  sottosuolo: () => sotAvvio(), rivivi: () => rivAvvio(), cerca: () => cerAvvio(), pagella: () => pagMostra()
+  settimana: () => setCarica(), onde: () => ondeAvvio(), ascolta: () => ascAvvio(),
+  sottosuolo: () => sotAvvio(), rivivi: () => rivAvvio(), cerca: () => cerAvvio()
 };
 function espApri(sec) {
-  if (sec === 'pagella' || sec === 'settimana' || !_espFatto[sec]) { _espFatto[sec] = true; ESP_AVVIO[sec](); }
+  if (sec === 'settimana' || !_espFatto[sec]) { _espFatto[sec] = true; ESP_AVVIO[sec](); }
   else espPosizione();
   const m = { onde: ONDE.map, sottosuolo: SOT.map, rivivi: RIV.map, cerca: CER.map }[sec];
   if (m) setTimeout(() => m.invalidateSize(), 80);
@@ -161,7 +164,6 @@ function espApri(sec) {
 function espPosizione() {
   if (userLat == null) return;
   if (espVisibile('onde') && ONDE.ev && !ONDE.casa) ondeCarica(ONDE.ev);
-  if (espVisibile('normale') && !NOR.luogo) norAvvio();
 }
 function espChiudi(sec) {
   if (sec !== 'onde') ondeFerma();
@@ -217,6 +219,61 @@ async function espScelta(selId) {
   sel.disabled = false;
   return ESP_EV;
 }
+/* ── ricerca di un terremoto qualsiasi: anno, magnitudo, provincia (Onde e Ascolta) ── */
+const TRO = { onde: { evs: [], n: 0, tok: 0 }, ascolta: { evs: [], n: 0, tok: 0 } };
+/* province di oggi; quelle sarde soppresse finiscono in quella attuale */
+const TRO_EX = { CI: 'SU', VS: 'SU', OG: 'NU', OT: 'SS' };
+const troNome = p => p === 'SU' ? 'Sud Sardegna' : PROV_NAMES[p];
+const _troN = t => _stNorm(t).replace(/-/g, ' ').replace(/\b(di|e|dell|nell)\b/g, ' ').replace(/\s+/g, ' ').trim();
+/* "4 km E Norcia (PG)" oppure, in mare, "Costa Calabra (Cosenza, Crotone)" */
+function troProv(place, p) {
+  const m = /\(([^)]*)\)\s*$/.exec(place || '');
+  if (!m) return p === 'NA' && /flegrei|vesuvio|ischia/i.test(place);
+  if (/^[A-Z]{2}$/.test(m[1])) return (TRO_EX[m[1]] || m[1]) === p;
+  const n = _troN(troNome(p)); return m[1].split(',').some(x => { const y = _troN(x); return y && (y === n || n.startsWith(y + ' ')); });
+}
+/* luoghi fuori d'Italia: "Bled (SLOVENIA)", "Croatia [Land]" */
+const troEstero = t => { const m = /\(([^)]*)\)\s*$/.exec(t); return /\[Land/.test(t) || /^(France|Switzerland|Austria|Slovenia|Croatia|Albania|Montenegro|Bosnia|Tunisia|Malta|Germany|Greece)\b/.test(t) || !!m && m[1].length > 2 && m[1] === m[1].toUpperCase() && !m[1].includes('ITALIA'); };
+function troCrea(sec, id) {
+  const box = espEl(id); if (box.firstChild) return;
+  const anno = +_romeParts(Date.now()).year, prov = [...Object.keys(PROV_NAMES).filter(p => !TRO_EX[p] && p !== 'SU'), 'SU'].sort((a, b) => troNome(a).localeCompare(troNome(b), 'it'));
+  const S = (k, t, o) => `<div class="field"><label for="tro${k}-${sec}">${t}</label><select id="tro${k}-${sec}">${o}</select></div>`;
+  box.innerHTML = `<details class="panel esp-gap tro"><summary>Cerca un altro terremoto</summary><div class="controls">
+    <div class="esp-coppia">${S('A', 'Anno', Array.from({ length: anno - 1984 }, (_, i) => `<option>${anno - i}</option>`).join(''))}${S('M', 'Magnitudo da', [2, 2.5, 3, 3.5, 4, 5].map(m => `<option value="${m}"${m === 3 ? ' selected' : ''}>${String(m).replace('.', ',')}</option>`).join(''))}</div>
+    ${S('P', 'Provincia', '<option value="">Tutta Italia</option>' + prov.map(p => `<option value="${p}">${_esc(troNome(p))}</option>`).join(''))}
+    <button type="button" class="btn btn-green" onclick="troCerca('${sec}')">Cerca</button></div>
+    <div id="troOut-${sec}" class="tro-out" aria-live="polite"></div></details>`;
+}
+async function troCerca(sec) {
+  const T = TRO[sec], tok = ++T.tok, out = espEl('troOut-' + sec), y = +espEl('troA-' + sec).value, m = +espEl('troM-' + sec).value, p = espEl('troP-' + sec).value;
+  out.innerHTML = espAttesa('Cerco nel catalogo INGV…');
+  try {
+    let box = { minlat: 35.3, maxlat: 47.6, minlon: 6.3, maxlon: 18.9 };
+    if (p) {
+      const c = (await loadComuniData()).filter(x => (TRO_EX[x[1]] || x[1]) === p), la = c.map(x => x[2]), lo = c.map(x => x[3]);
+      if (c.length) box = { minlat: (Math.min(...la) - .5).toFixed(2), maxlat: (Math.max(...la) + .5).toFixed(2), minlon: (Math.min(...lo) - .6).toFixed(2), maxlon: (Math.max(...lo) + .6).toFixed(2) };
+    }
+    /* l'anno è quello italiano; se le scosse sono troppe restano fuori le più deboli */
+    const l = await espQuery({ starttime: espIso(romeMs(y, 1, 1, 0, 0, 0)), endtime: espIso(romeMs(y + 1, 1, 1, 0, 0, 0) - 1000), minmag: m, orderby: 'magnitude', ...box });
+    if (tok !== T.tok) return;
+    T.evs = l.filter(e => p ? troProv(e.place, p) : !troEstero(e.place)).sort((a, b) => b.mag - a.mag || b.t - a.t);
+    T.n = 20; T.dove = p ? 'in provincia di ' + troNome(p) : 'in Italia e nei mari vicini'; T.y = y; T.m = m; troMostra(sec);
+  } catch (e) { if (tok === T.tok) out.innerHTML = espErr('Non riesco a leggere il catalogo INGV.', `troCerca('${sec}')`); }
+}
+function troMostra(sec) {
+  const T = TRO[sec], n = T.evs.length, out = espEl('troOut-' + sec);
+  if (!n) { out.innerHTML = `<div class="esp-att">Nel ${T.y} nessuna scossa da ${espN(T.m)} ${_esc(T.dove)}. Prova con una magnitudo più bassa o un altro anno.</div>`; return; }
+  out.innerHTML = `<p class="esp-nota esp-dentro">${n === 1 ? 'Una scossa' : espInt(n) + ' scosse'} ${_esc(T.dove)}, dalla più forte. Toccane una.</p>`
+    + T.evs.slice(0, T.n).map((e, i) => `<button type="button" class="tro-ev" onclick="troPrendi('${sec}',${i})"><b>${espN(e.mag)}</b><span>${_esc(e.place)}<small>${_oraIt(e.time)} · ${espInt(e.depth)} km di profondità</small></span></button>`).join('')
+    + (n > T.n ? `<button type="button" class="tro-ev altri" onclick="TRO.${sec}.n+=40;troMostra('${sec}')">Mostra altre</button>` : '');
+}
+async function troPrendi(sec, i) {
+  const e = TRO[sec].evs[i]; if (!e) return;
+  _espEvs.set(e.id, e); ESP_EV = e; espEl('troOut-' + sec).closest('details').open = false;
+  (sec === 'onde' ? ondeScegli : ascScegli)(e.id);
+  await espScelta(sec === 'onde' ? 'ondeSel' : 'ascSel');
+  espEl(sec === 'onde' ? 'ondePan' : 'ascOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 /* Stazioni accese quel giorno intorno all'epicentro: alcune vicine e alcune via via più lontane */
 const _espSta = new Map();
 async function espElencoStazioni(ev) {
@@ -229,7 +286,7 @@ async function espElencoStazioni(ev) {
     const pref = { HHZ: 0, EHZ: 1, HNZ: 2 }, by = {};
     (await r.text()).split(/\r?\n/).filter(l => l && !l.startsWith('#')).forEach(l => {
       const p = l.split('|'); if (p.length < 6) return;
-      const k = p[0] + '.' + p[1], c = { net: p[0], sta: p[1], loc: p[2], cha: p[3], lat: +p[4], lon: +p[5] };
+      const k = p[0] + '.' + p[1], c = { net: p[0], sta: p[1], loc: p[2], cha: p[3], lat: +p[4], lon: +p[5], scala: +p[11] };
       if (!by[k] || pref[c.cha] < pref[by[k].cha]) by[k] = c;
     });
     return Object.values(by).map(c => ({ ...c, dist: haverDist(ev.lat, ev.lon, c.lat, c.lon) })).sort((a, b) => a.dist - b.dist);
@@ -285,146 +342,12 @@ function espDisegnaTraccia(c, tr, t0, t1, x0, x1, mid, amp, fino) {
 }
 
 /* ================================================================
-   È NORMALE? — quanto spesso trema un luogo
-================================================================ */
-const NOR_R = 30, NOR_PROF = 50;
-/* da quando il catalogo registra quasi tutte le scosse di quella magnitudo */
-function norInizio(m) { return m >= 3 ? 1985 : m >= 2 ? 2005 : 2012; }
-async function norStoria(lat, lon) {
-  const d = await loadCptiData();
-  return d.filter(e => e[6] != null && e[4] != null && haverDist(lat, lon, e[4], e[5]) <= NOR_R)
-    .map(e => ({ y: e[0], mo: e[1], da: e[2], area: e[3], lat: e[4], lon: e[5], mag: e[6] }));
-}
-/* p = {lat, lon, mag, depth?, t?, id?}; restituisce i numeri, senza testo */
-async function norCalcola(p) {
-  const m = Math.max(1.5, Math.round(p.mag * 10) / 10), piccola = p.mag < 1.45, profonda = p.depth != null && p.depth >= NOR_PROF;
-  const y0 = norInizio(m), now = Date.now(), y1 = +_romeParts(now).year;
-  const [tutti, sto] = await Promise.all([
-    espQuery({ starttime: y0 + '-01-01T00:00:00', minmag: (m - 0.05).toFixed(2), lat: p.lat.toFixed(3), lon: p.lon.toFixed(3), maxradiuskm: NOR_R }),
-    norStoria(p.lat, p.lon)]);
-  /* le scosse profonde e quelle superficiali hanno cause diverse: si confrontano tra loro */
-  const evs = p.depth == null ? tutti : tutti.filter(e => (e.depth >= NOR_PROF) === profonda);
-  const altri = evs.filter(e => e.id !== p.id);
-  const anni = []; for (let y = y0; y <= y1; y++) anni.push({ y, n: 0 });
-  evs.forEach(e => { const a = anni[+_romeParts(e.t).year - y0]; if (a) a.n++; });
-  const pieni = anni.slice(0, -1).map(a => a.n).sort((a, b) => a - b), mediana = pieni[Math.floor((pieni.length - 1) / 2)] || 0;
-  const durata = (now - Date.UTC(y0, 0, 1)) / (365.25 * GIORNO), rif = p.t || now;
-  const forti = altri.filter(e => e.t < rif && e.mag > m + 0.049).sort((a, b) => b.t - a.t);
-  const mese = altri.filter(e => Math.abs(rif - e.t) <= 30 * GIORNO && e.t <= rif).length;
-  const storici = profonda ? [] : sto;
-  const max = [...storici.map(e => ({ mag: e.mag, y: e.y, area: e.area, lat: e.lat, lon: e.lon })), ...evs.map(e => ({ mag: e.mag, y: +_romeParts(e.t).year, area: e.place, lat: e.lat, lon: e.lon }))]
-    .sort((a, b) => b.mag - a.mag)[0] || null;
-  let ultima = forti[0] ? { mag: forti[0].mag, quando: _oraIt(forti[0].t).slice(0, 10), y: +_romeParts(forti[0].t).year, area: forti[0].place, lat: forti[0].lat, lon: forti[0].lon } : null;
-  if (!ultima) {
-    const yr = +_romeParts(rif).year, s = storici.filter(e => e.mag > m && e.y < Math.min(yr, y0 + 1)).sort((a, b) => b.y - a.y)[0];
-    if (s) ultima = { mag: s.mag, quando: String(s.y), y: s.y, area: s.area, lat: s.lat, lon: s.lon };
-  }
-  /* scosse forti e rare: conta anche la storia, dal 1700 */
-  let raro = null;
-  if (m >= 5 && !profonda) {
-    const n = sto.filter(e => e.y >= 1700 && e.mag >= m - 0.05).length + evs.filter(e => e.t >= Date.UTC(2021, 0, 1)).length;
-    raro = { n, anni: y1 - 1700 };
-  }
-  return { m, piccola, profonda, y0, anni, mediana, tot: altri.length, durata, mese, ultima, max, raro };
-}
-const espVolte = n => n >= 1.5 ? `circa ${espInt(n)} volte` : 'circa una volta';
-function norFrequenza(R) {
-  if (R.raro) return R.raro.n ? { v: 'raro', t: `Dal 1700 qui intorno ce ne sono ${R.raro.n === 1 ? 'stata una sola' : `state ${R.raro.n}, in media una ogni ${espInt(R.raro.anni / R.raro.n)} anni`}.` } : { v: 'mai', t: 'Dal 1700 non se ne conosce nessuna così forte qui intorno.' };
-  if (R.mediana >= 12) return { v: 'spesso', t: `In un anno normale succede ${espVolte(R.mediana)}: più o meno ${espInt(R.mediana / 12) === '1' ? 'una volta' : espInt(R.mediana / 12) + ' volte'} al mese.` };
-  if (R.mediana >= 1) return { v: 'capita', t: `In un anno normale succede ${espVolte(R.mediana)}.` };
-  if (!R.tot) return { v: 'mai', t: `Dal ${R.y0} l'INGV non ne ha registrate altre così forti qui intorno.` };
-  const ogni = R.durata / R.tot;
-  if (ogni < 1) return { v: 'capita', t: `Non succede tutti gli anni: dal ${R.y0} sono state ${R.tot}, quasi tutte raccolte in pochi periodi.` };
-  return { v: ogni > 8 ? 'raro' : 'ogni', t: `Succede in media una volta ogni ${ogni < 1.5 ? 'anno' : espInt(ogni) + ' anni'} (${R.tot} dal ${R.y0}).` };
-}
-const NOR_TIT = { spesso: 'Sì, qui è normale', capita: 'Sì, qui capita', ogni: 'Ogni tanto capita', raro: 'No, qui è rara', mai: 'No, qui è insolita' };
-function norHtml(R, p, cvId) {
-  const f = norFrequenza(R), M = espN(R.m), q = [];
-  const km = e => { const d = haverDist(p.lat, p.lon, e.lat, e.lon); return d < 1 ? 'proprio qui' : `a ${Math.round(d)} km da qui`; };
-  if (R.ultima) q.push(['L\'ultima più forte', `Magnitudo ${espN(R.ultima.mag)}, ${R.ultima.quando.length > 4 ? 'il ' + R.ultima.quando : 'nel ' + R.ultima.quando}, ${km(R.ultima)}${R.ultima.area ? ` (${_esc(R.ultima.area)})` : ''}.`]);
-  if (R.max && R.max.mag > R.m) q.push(['La più forte conosciuta', `Magnitudo ${espN(R.max.mag)}, nel ${R.max.y}${R.max.area ? ` (${_esc(R.max.area)})` : ''}.`]);
-  if (R.mese >= 3 && R.mese > R.mediana / 6) q.push([p.id ? 'In quel periodo' : 'Adesso', `${R.mese} scosse così nei 30 giorni ${p.id ? 'precedenti' : 'appena passati'}: la zona è più vivace del solito, probabilmente c'è una sequenza in corso.`]);
-  return `<div class="felt-card"><div class="felt-h">Scosse da magnitudo ${M} in su, entro ${NOR_R} km</div>
-    <div class="esp-tit ${f.v}">${NOR_TIT[f.v]}</div><p class="esp-p">${f.t}</p>
-    ${R.piccola ? '<p class="felt-p">Questa scossa è molto piccola: non tutte vengono registrate, quindi conto quelle da magnitudo 1,5 in su.</p>' : ''}
-    ${R.profonda ? `<p class="felt-p">È una scossa profonda: la confronto solo con quelle oltre ${NOR_PROF} km di profondità.</p>` : ''}
-    ${q.map(([a, b]) => `<div class="esp-riga"><b>${a}</b><span>${b}</span></div>`).join('')}
-    <div class="felt-h" style="margin-top:4px">Quante ogni anno</div><canvas id="${cvId}" class="lab-cv"></canvas>
-    <div class="felt-note">Dati INGV dal ${R.y0}${R.profonda ? '' : ' e catalogo storico CPTI15'}. I picchi sono le sequenze: per questo uso l'anno "di mezzo" e non la media. Non dice nulla su quando ci sarà la prossima.</div></div>`;
-}
-function norGrafico(id, anni) {
-  const { ctx, w, h } = _labCanvas(id, 130), n = anni.length, mx = Math.max(1, ...anni.map(a => a.n)), b = 20, t = 14, bw = w / n;
-  ctx.font = '11px Inter,system-ui,sans-serif'; ctx.textAlign = 'center';
-  const imax = anni.findIndex(a => a.n === mx);
-  anni.forEach((a, i) => {
-    const y = (h - b - t) * a.n / mx; ctx.fillStyle = i === n - 1 ? '#C2410C' : '#3F4A73';
-    ctx.fillRect(i * bw + bw * .12, h - b - y, Math.max(1, bw * .76), y);
-  });
-  ctx.fillStyle = '#E3DBCC'; ctx.fillRect(0, h - b, w, 1); ctx.fillStyle = '#5F574F';
-  const clampX = x => Math.max(14, Math.min(w - 14, x));
-  if (anni[imax].n) ctx.fillText(espInt(mx), clampX((imax + .5) * bw), h - b - (h - b - t) - 3);
-  const passo = Math.ceil(n / 6);
-  for (let i = n - 1; i >= 0; i -= passo) ctx.fillText(anni[i].y, clampX((i + .5) * bw), h - 5);
-}
-/* linguetta "È normale?" della scheda */
-let _ctxTok = 0;
-async function espContesto(ev) {
-  const box = espEl('eqdContesto');
-  if (box.dataset.id === ev.id) return;
-  const tok = ++_ctxTok; box.dataset.id = ''; box.innerHTML = espAttesa('Cerco nei cataloghi…');
-  try {
-    const p = { ...ev, t: Date.parse(ev.time) }, R = await norCalcola(p);
-    if (tok !== _ctxTok || !_eqdCtx || _eqdCtx.ev !== ev) return;
-    box.innerHTML = norHtml(R, p, 'eqdNorCv'); box.dataset.id = ev.id;
-    norGrafico('eqdNorCv', R.anni);
-  } catch (e) { if (tok === _ctxTok) box.innerHTML = espErr('Non riesco a leggere il catalogo INGV.', 'espContesto(_eqdCtx.ev)'); }
-}
-/* sezione con scelta libera del luogo */
-const NOR = { luogo: null, mag: 3, tok: 0, sug: [] };
-function norAvvio() {
-  try { const c = JSON.parse(localStorage.getItem('itq_nor') || 'null'); if (c && isFinite(c.lat) && isFinite(c.lon)) NOR.luogo = c; } catch (e) {}
-  if (!NOR.luogo && userLat != null) NOR.luogo = { nome: 'La mia posizione', lat: userLat, lon: userLon };
-  if (NOR.luogo) espEl('norIn').value = NOR.luogo.nome;
-  espOn('norMag', NOR.mag); norVai();
-}
-async function norCerca() {
-  const box = espEl('norSug'), q = _stNorm(espEl('norIn').value);
-  if (q.length < 2) { box.hidden = true; return; }
-  const com = await loadComuniData();
-  if (_stNorm(espEl('norIn').value) !== q) return;
-  const l = com.map(c => [c, _stNorm(c[0])]).filter(([, n]) => n.includes(q))
-    .sort(([a, n], [b, k]) => (k === q) - (n === q) || k.startsWith(q) - n.startsWith(q) || a[0].localeCompare(b[0], 'it')).slice(0, 8);
-  NOR.sug = l.map(x => x[0]);
-  box.innerHTML = NOR.sug.length ? NOR.sug.map((c, i) => `<button type="button" onclick="norPrendi(${i})"><b>${_esc(c[0])}</b><span>${_esc(c[1])}</span></button>`).join('') : '<div class="st-sug-empty">Nessun comune trovato</div>';
-  box.hidden = false;
-}
-document.addEventListener('click', e => { if (!e.target.closest('#sectionNormale .field')) espEl('norSug').hidden = true; });
-function norLuogo(l) { NOR.luogo = l; espEl('norIn').value = l.nome; espEl('norSug').hidden = true; try { localStorage.setItem('itq_nor', JSON.stringify(l)); } catch (e) {} norVai(); }
-function norPrendi(i) { const c = NOR.sug[i]; if (c) norLuogo({ nome: `${c[0]} (${c[1]})`, lat: c[2], lon: c[3] }); }
-function norQui() {
-  if (userLat != null) { norLuogo({ nome: 'La mia posizione', lat: userLat, lon: userLon }); return; }
-  if (!navigator.geolocation) { showToast('Il browser non può dirmi dove sei.'); return; }
-  navigator.geolocation.getCurrentPosition(p => { userLat = p.coords.latitude; userLon = p.coords.longitude; norQui(); }, () => showToast('Posizione non disponibile: scrivi il nome di un comune.'), { timeout: 12000 });
-}
-function norSetMag(m) { NOR.mag = m; espOn('norMag', m); norVai(); }
-async function norVai() {
-  const out = espEl('norOut'), l = NOR.luogo, tok = ++NOR.tok;
-  if (!l) { out.innerHTML = '<div class="esp-att">Scrivi un comune per cominciare.</div>'; return; }
-  out.innerHTML = espAttesa('Cerco nei cataloghi…');
-  try {
-    const p = { lat: l.lat, lon: l.lon, mag: NOR.mag }, R = await norCalcola(p);
-    if (tok !== NOR.tok) return;
-    out.innerHTML = norHtml(R, p, 'norCv'); norGrafico('norCv', R.anni);
-  } catch (e) { if (tok === NOR.tok) out.innerHTML = espErr('Non riesco a leggere il catalogo INGV.', 'norVai()'); }
-}
-
-/* ================================================================
    ONDE IN VIAGGIO
 ================================================================ */
 const ONDE = { map: null, ev: null, t: 0, max: 60, vel: 5, raf: 0, sta: [], tok: 0, lay: null };
 async function ondeAvvio() {
   if (!ONDE.map) { ONDE.map = espMappa('ondeMap', [42.5, 12.5], 6); espPP('ondePP', false); espOn('ondeVel', ONDE.vel); }
-  await espScelta('ondeSel'); ondeCarica(ESP_EV);
+  troCrea('onde', 'ondeTrova'); await espScelta('ondeSel'); ondeCarica(ESP_EV);
 }
 function ondeScegli(id) { const e = _espEvs.get(id); if (e) { ESP_EV = e; if (_espFatto.ascolta) _espFatto.ascolta = false; ondeCarica(e); } }
 async function ondeCarica(ev) {
@@ -507,60 +430,127 @@ function ondeDisegna() {
 }
 
 /* ================================================================
-   ASCOLTA
+   ASCOLTA — il rombo del terremoto (i calcoli sono in rombo.js)
 ================================================================ */
-const ASC = { righe: [], vel: 60, ac: null, src: null, raf: 0, on: -1, tok: 0 };
-async function ascAvvio() { espOn('ascVel', ASC.vel); await espScelta('ascSel'); ascCarica(ESP_EV); }
+const ASC = { righe: [], ac: null, src: null, raf: 0, on: -1, tok: 0, max: 1 };
+async function ascAvvio() { troCrea('ascolta', 'ascTrova'); await espScelta('ascSel'); ascCarica(ESP_EV); }
 function ascScegli(id) { const e = _espEvs.get(id); if (e) { ESP_EV = e; if (_espFatto.onde) _espFatto.onde = false; ascCarica(e); } }
-function ascSetVel(v) { ASC.vel = v; espOn('ascVel', v); const i = ASC.on; ascFerma(); if (i >= 0) ascSuona(i); }
+/* Con le scosse forti i sensori normali vanno fuori scala, e il segnale tagliato sembrerebbe un boato:
+   lì si usano gli accelerometri. Con quelle piccole è il contrario: gli accelerometri non le colgono. */
+const _ascSta = new Map();
+async function ascStazioni(ev) {
+  if (ev.mag < 4.3) return espStazioni(ev, 14);
+  if (_ascSta.has(ev.id)) return _ascSta.get(ev.id);
+  const ot = Date.parse(ev.time), r = await fetch(`${ST_BASE}?level=channel&format=text&latitude=${ev.lat}&longitude=${ev.lon}&maxradius=${ev.mag < 5 ? 1.8 : 3}&network=IV,MN&channel=HNZ,HLZ&starttime=${espIso(ot)}&endtime=${espIso(ot + 60000)}`, { signal: AbortSignal.timeout(40000) });
+  if (r.status !== 204 && !r.ok) throw new Error('HTTP ' + r.status);
+  const by = {};
+  if (r.status !== 204) (await r.text()).split(/\r?\n/).filter(l => l && !l.startsWith('#')).forEach(l => {
+    const p = l.split('|'), k = p[0] + '.' + p[1]; if (p.length < 15 || !/\*\*2|s\^?2/.test(p[13]) || by[k]) return;
+    by[k] = { net: p[0], sta: p[1], loc: p[2], cha: p[3], lat: +p[4], lon: +p[5], scala: +p[11], dist: haverDist(ev.lat, ev.lon, +p[4], +p[5]) };
+  });
+  const l = Object.values(by).sort((a, b) => a.dist - b.dist), resto = l.slice(8), out = l.slice(0, 8);
+  /* le altre a distanze regolari, fino in fondo */
+  for (let k = 1; k <= 7 && resto.length; k++) { const d = l[7].dist + (resto[resto.length - 1].dist - l[7].dist) * k / 7; out.push(resto.reduce((a, b) => Math.abs(b.dist - d) < Math.abs(a.dist - d) ? b : a)); }
+  const scelte = l.length < 4 ? await espStazioni(ev, 14) : [...new Set(out)];
+  if (_ascSta.size > 10) _ascSta.clear(); _ascSta.set(ev.id, scelte); return scelte;
+}
+/* registrazione grezza di una stazione, trasformata in velocità del terreno */
+async function ascScarica(ev, c, stop) {
+  const accel = c.cha !== 'HHZ' && c.cha !== 'EHZ', ot = Date.parse(ev.time), T = _rsTimes(c.dist, ev.depth);
+  /* gli accelerometri non colgono le scosse piccole: si sentirebbe solo il loro fruscio */
+  if (!(c.scala > 0) || accel && ev.mag < 4) throw new Error('nessun dato');
+  const t1 = ot + (T.s + (ev.mag >= 5 ? 55 : 30)) * 1000;
+  const r = await fetch(`${DS_BASE}?network=${c.net}&station=${c.sta}&location=${c.loc || '--'}&channel=${c.cha}&starttime=${espIso(ot - 12000)}&endtime=${espIso(t1)}`, { signal: stop });
+  if (r.status !== 200) throw new Error('nessun dato');
+  const m = MiniSEED.parse(await r.arrayBuffer());
+  /* deve esserci tutta: da prima delle onde P a un bel po' dopo le S */
+  if (!m || m.sampleRate < 80 || m.buchiSec > 1.5 || m.startMs > ot + T.p * 1000 - 3000 || m.startMs + m.samples.length / m.sampleRate * 1000 < ot + (T.s + 20) * 1000) throw new Error('incompleta');
+  if (new Set(m.samples).size < 40) throw new Error('nessun dato');
+  let media = 0, pk = 0; for (const v of m.samples) media += v; media /= m.samples.length; for (const v of m.samples) pk = Math.max(pk, Math.abs(v - media));
+  /* convertitori a 24 bit: il limite è 8,4 milioni, ma i sensori si fermano prima */
+  if (pk > (accel ? 8e6 : 3.5e6)) throw new Error('fuori scala');
+  const off = (ot - m.startMs) / 1000;
+  return { v: Rombo.velocita(m.samples, m.sampleRate, c.scala, accel), sr: m.sampleRate, tP: T.p + off, tS: T.s + off };
+}
+/* lo stesso rombo all'epicentro, partendo dalle stazioni vicine: vale quella di mezzo */
+function ascEpicentro(ev, buone) {
+  const z = Math.max(5, ev.depth);
+  if (Math.hypot(buone[0].dist, Math.max(1, ev.depth)) <= z * 1.15) return null;   /* c'è già una registrazione vera */
+  const l = buone.filter(s => s.dist < 60).slice(0, 3).map(s => {
+    const R0 = Math.hypot(s.dist, Math.max(1, ev.depth)); if (R0 <= z * 1.1) return null;
+    return { da: s.sta, o: Rombo.crea({ ...s.reg, da: { R0, R1: z, tS1: z * (1 / 3.5 - 1 / 6) } }) };
+  }).filter(Boolean).sort((a, b) => b.o.forza - a.o.forza);
+  return l[Math.floor((l.length - 1) / 2)] || null;
+}
+const ASC_VOCE = [[65, 'Boato fortissimo'], [45, 'Boato forte'], [28, 'Come un tuono'], [14, 'Come un tuono lontano'], [6, 'Brontolio appena percettibile']];
+const ascVoce = o => o.audio ? (ASC_VOCE.find(([f]) => o.forza >= f) || ASC_VOCE[4])[1] : 'Qui non si sentiva nulla';
+const ascDura = d => d < 1.5 ? 'un colpo breve' : `circa ${espInt(d)} secondi`;
 async function ascCarica(ev) {
-  ascFerma(); const tok = ++ASC.tok, out = espEl('ascOut'); ASC.righe = [];
+  ascFerma(); if (ASC.stop) ASC.stop.abort();
+  const tok = ++ASC.tok, out = espEl('ascOut'), stop = ASC.stop = new AbortController(); ASC.righe = [];
   out.innerHTML = espAttesa('Cerco le stazioni…');
   try {
-    const sta = await espStazioni(ev, 12); if (tok !== ASC.tok) return;
+    const sta = await ascStazioni(ev); if (tok !== ASC.tok) return;
     if (!sta.length) throw new Error('vuoto');
-    const ot = Date.parse(ev.time), dur = ev.mag >= 5 ? 300 : ev.mag >= 4 ? 210 : 150; let fatti = 0;
-    out.innerHTML = espAttesa(`Scarico ${sta.length} registrazioni…`);
-    /* bastano sei registrazioni buone: non si aspettano le stazioni più lente */
-    const buone = [];
-    await new Promise(fine => sta.forEach(async s => {
-      try { const tr = await espTraccia(s, ot - 5000, ot + dur * 1000); if (buone.length < 6) buone.push({ ...s, tr }); } catch (e) { /* stazione senza dati */ }
-      fatti++; if (tok === ASC.tok && buone.length < 6) out.innerHTML = espAttesa(`Scarico le registrazioni: ${buone.length} di 6`);
-      if (buone.length >= 6 || fatti === sta.length) fine();
-    }));
+    let fatti = 0; const buone = [], stato = t => { if (tok === ASC.tok) out.innerHTML = espAttesa(t); };
+    stato(`Scarico ${sta.length} registrazioni. Può volerci un minuto.`);
+    /* bastano otto registrazioni buone, purché le quattro stazioni più vicine abbiano già risposto */
+    let chiuso = false; const scade = setTimeout(() => stop.abort(), 45000);
+    await new Promise(fine => { stop.signal.addEventListener('abort', fine); sta.forEach(async s => {
+      let reg = null; try { reg = await ascScarica(ev, s, stop.signal); } catch (e) { /* stazione senza dati utili */ }
+      if (chiuso) return;   /* risposta arrivata tardi: i risultati sono già sullo schermo */
+      if (reg) buone.push({ ...s, reg });
+      fatti++; s.fatto = tok; stato(`Scarico le registrazioni: ${fatti} di ${sta.length}`);
+      if (fatti === sta.length || buone.length >= 8 && sta.slice(0, 4).every(x => x.fatto === tok)) fine();
+    }); });
+    chiuso = true; clearTimeout(scade); stop.abort();
     if (tok !== ASC.tok) return;
-    ASC.righe = buone.sort((a, b) => a.dist - b.dist);
-    if (!ASC.righe.length) { out.innerHTML = espErr('Le stazioni non hanno ancora dati per questo terremoto.', 'ascCarica(ESP_EV)'); return; }
-    out.innerHTML = ASC.righe.map((s, i) => `<section class="panel asc"><button type="button" class="esp-pp" id="ascPP${i}" onclick="ascSuona(${i})"></button>
-      <div class="asc-n"><b>${i === 0 ? 'La più vicina' : i === ASC.righe.length - 1 ? 'La più lontana' : 'Stazione ' + _esc(s.sta)}</b><span>${_esc(s.net)}.${_esc(s.sta)} · ${Math.round(s.dist)} km dall'epicentro</span></div>
-      <canvas id="ascCv${i}" class="lab-cv"></canvas></section>`).join('');
-    ASC.righe.forEach((_, i) => { espPP('ascPP' + i, false); ascDisegna(i, 0); });
+    let scelte = [];
+    const righe = [], respiro = () => new Promise(r => setTimeout(r, 0));
+    for (const s of buone.slice().sort((a, b) => a.dist - b.dist)) {
+      stato(`Ricavo il suono: ${scelte.length + 1} di ${buone.length}`); await respiro(); if (tok !== ASC.tok) return;
+      s.o = Rombo.crea(s.reg);
+      /* una scossa forte non dura un attimo: un colpo secco è un disturbo del sensore */
+      if (!(ev.mag >= 4.3 && s.o.audio && s.o.durata < 2)) scelte.push(s);
+    }
+    if (!scelte.length) { out.innerHTML = espErr('Per questo terremoto non ci sono registrazioni complete.', 'ascCarica(ESP_EV)'); return; }
+    await respiro(); const epi = ascEpicentro(ev, scelte); if (tok !== ASC.tok) return;
+    if (epi) righe.push({ t: 'All\'epicentro', d: `ricostruito dalla stazione ${epi.da}`, o: epi.o });
+    /* al massimo otto righe: le tre più vicine, poi via via più lontano */
+    if (scelte.length > 8) { const r = scelte.slice(3); scelte = scelte.slice(0, 3).concat([0, 1, 2, 3, 4].map(k => r[Math.round((r.length - 1) * k / 4)])); }
+    let forte = -99; const primo = scelte[0].dist, qui = !epi && Math.hypot(primo, Math.max(1, ev.depth)) <= Math.max(5, ev.depth) * 1.15;
+    for (const s of scelte) {
+      const o = s.o;
+      /* più forte lontano che vicino: il terreno sotto quella stazione amplifica molto, non racconta la distanza */
+      if (s.dist > Math.max(20, primo * 1.6) && o.forza > forte + 3) continue;
+      forte = Math.max(forte, o.forza); righe.push({ t: qui && s === scelte[0] ? 'All\'epicentro' : `A ${espInt(s.dist)} km`, d: qui && s === scelte[0] ? `registrato davvero dalla stazione ${s.sta}, a ${espN(s.dist)} km` : `stazione ${s.sta}`, o });
+    }
+    /* dalla prima stazione muta davvero lontana in poi, quello che si sente è solo rumore del posto */
+    const muta = righe.findIndex((r, i) => !r.o.audio && scelte.some(s => s.o === r.o && s.dist > 60)), ultima = muta < 0 ? righe.length : muta + 1;
+    ASC.righe = righe.slice(0, ultima); ASC.max = Math.max(.02, ...ASC.righe.map(r => r.o.picco || 0));
+    const manca = !epi && !qui ? `<div class="felt-card"><p class="felt-p">Vicino all'epicentro non ci sono registrazioni complete, quindi il boato di chi era lì non posso ricostruirlo.</p></div>` : '';
+    out.innerHTML = manca + ASC.righe.map((r, i) => `<section class="panel asc${r.o.audio ? '' : ' zero'}">${r.o.audio ? `<button type="button" class="esp-pp" id="ascPP${i}" onclick="ascSuona(${i})"></button>` : ''}
+      <div class="asc-n"><b>${_esc(r.t)}</b><em>${ascVoce(r.o)}${r.o.audio ? ', ' + ascDura(r.o.durata) : ''}</em><span>${_esc(r.d)}</span></div>
+      ${r.o.audio ? `<canvas id="ascCv${i}" class="lab-cv"></canvas>` : ''}</section>`).join('');
+    ASC.righe.forEach((r, i) => { if (r.o.audio) { espPP('ascPP' + i, false); ascDisegna(i, 0); } });
   } catch (e) { if (tok === ASC.tok) out.innerHTML = espErr(e.message === 'vuoto' ? 'Nessuna stazione accesa vicino a questo epicentro.' : 'Non riesco a scaricare le registrazioni.', 'ascCarica(ESP_EV)'); }
 }
+/* l'onda del suono; l'altezza è confrontabile tra una riga e l'altra */
 function ascDisegna(i, f) {
-  const s = ASC.righe[i]; if (!s || !espEl('ascCv' + i)) return;
-  const { ctx, w, h } = _labCanvas('ascCv' + i, 58), T = s.tr.data.length / s.tr.sr * 1000, t0 = s.tr.start;
-  if (f > 0) { ctx.fillStyle = '#FBE9DF'; ctx.fillRect(0, 0, w * f, h); }
-  espDisegnaTraccia(ctx, s.tr, t0, t0 + T, 0, w, h / 2, h * .46, Infinity);
-  if (f > 0) { ctx.fillStyle = '#C2410C'; ctx.fillRect(w * f - 1, 0, 2, h); }
-}
-/* da registrazione a suono: stesso segnale, letto "vel" volte più in fretta */
-function ascCampioni(tr, vel, hz) {
-  const d = tr.data, passo = tr.sr * vel / hz, n = Math.max(1, Math.floor((d.length - 1) / passo)), out = new Float32Array(n), sfuma = Math.min(n >> 1, Math.round(hz * .02));
-  for (let i = 0; i < n; i++) {
-    const x = i * passo, k = Math.floor(x), v = (d[k] + (d[k + 1] - d[k]) * (x - k)) / tr.max;
-    /* si alzano un po' le parti deboli, altrimenti si sentirebbe solo la scossa principale */
-    out[i] = Math.sign(v) * Math.pow(Math.abs(v), .7) * .85 * Math.min(1, i / sfuma, (n - 1 - i) / sfuma);
-  }
-  return out;
+  const r = ASC.righe[i]; if (!r || !r.o.audio || !espEl('ascCv' + i)) return;
+  const { ctx: c, w, h } = _labCanvas('ascCv' + i, 58), a = r.o.audio, passo = a.length / w;
+  if (f > 0) { c.fillStyle = '#FBE9DF'; c.fillRect(0, 0, w * f, h); }
+  c.fillStyle = '#3F4A73';
+  for (let x = 0; x < w; x++) { let m = 0; for (let k = Math.floor(x * passo), e = Math.min(a.length, (x + 1) * passo); k < e; k += 4) { const v = Math.abs(a[k]); if (v > m) m = v; } const y = Math.max(.7, m / ASC.max * h * .47); c.fillRect(x, h / 2 - y, 1, 2 * y); }
+  if (f > 0) { c.fillStyle = '#C2410C'; c.fillRect(w * f - 1, 0, 2, h); }
 }
 function ascSuona(i) {
   if (ASC.on === i) { ascFerma(); return; }
-  ascFerma(); const s = ASC.righe[i]; if (!s) return;
+  ascFerma(); const r = ASC.righe[i]; if (!r || !r.o.audio) return;
   try {
     ASC.ac = ASC.ac || new (window.AudioContext || window.webkitAudioContext)();
     const ac = ASC.ac; if (ac.state !== 'running') ac.resume();
-    const c = ascCampioni(s.tr, ASC.vel, ac.sampleRate), buf = ac.createBuffer(1, c.length, ac.sampleRate); buf.getChannelData(0).set(c);
+    const buf = ac.createBuffer(1, r.o.audio.length, Rombo.HZ); buf.getChannelData(0).set(r.o.audio);
     const src = ASC.src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
     ASC.on = i; espPP('ascPP' + i, true);
     src.onended = () => { if (ASC.src === src) ascFerma(); };
@@ -578,57 +568,108 @@ function ascFerma() {
 /* ================================================================
    SOTTOSUOLO — sezione verticale
 ================================================================ */
-const SOT_PRE = [
-  { n: 'Tirreno e Calabria', a: [40.1, 14.1], b: [38.0, 16.9], w: 60, da: 2005, m: 2.5, t: 'Le scosse formano una fascia che scende verso il Tirreno fino a centinaia di chilometri. È la placca ionica che si infila sotto la Calabria: lì sotto è ancora abbastanza fredda e rigida da rompersi.' },
-  { n: 'Norcia e Amatrice', a: [42.62, 12.8], b: [42.98, 13.6], w: 12, da: 2016, m: 2, t: 'Quasi tutto avviene nei primi 10-12 km. Più sotto la roccia è calda e si deforma senza spezzarsi. La faglia del 2016 scende inclinata verso sud-ovest, ma qui si vede solo una nuvola: le posizioni calcolate giorno per giorno non sono abbastanza precise da disegnarla.' },
-  { n: 'Etna', a: [37.75, 14.75], b: [37.75, 15.25], w: 10, da: 2015, m: 1.5, t: 'Sotto l\'Etna le scosse accompagnano la risalita del magma e il lento scivolare del fianco orientale verso il mare.' },
-  { n: 'Campi Flegrei', a: [40.83, 14.06], b: [40.83, 14.2], w: 6, da: 2022, m: 1, t: 'Scosse piccole e vicinissime alla superficie, quasi tutte entro 3-4 km: per questo a Pozzuoli si sentono anche quelle deboli.' },
-  { n: 'Emilia', a: [44.55, 10.95], b: [45.1, 11.2], w: 45, da: 2005, m: 2, t: 'Sotto la pianura, nascosto da chilometri di sedimenti, l\'Appennino spinge ancora verso nord. La sequenza del 2012 è avvenuta su queste pieghe sepolte.' }
-];
-const SOT = { map: null, i: 0, a: null, b: null, evs: [], pts: [], tok: 0, sel: null };
+const SOT = { map: null, a: null, b: null, w: 20, m: 1.5, per: '3650', dal: '', al: '', nome: '', evs: [], pts: [], tok: 0, sel: null, sug: [] };
+const _sotOggi = () => toLocal(new Date()).slice(0, 10);
 function sotAvvio() {
-  SOT.map = espMappa('sotMap', [40, 15], 6);
-  espEl('sotPre').innerHTML = SOT_PRE.map((p, i) => `<button type="button" data-v="${i}" onclick="sotZona(${i})">${p.n}</button>`).join('');
+  let c = null; try { c = JSON.parse(localStorage.getItem('itq_sot') || 'null'); } catch (e) {}
+  const ok = p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]), data = v => /^\d{4}-\d\d-\d\d$/.test(v || '');
+  if (c && [5, 10, 20, 40, 80, 150].includes(c.w)) SOT.w = c.w;
+  if (c && [0, 1, 1.5, 2, 2.5, 3, 4].includes(c.m)) SOT.m = c.m;
+  if (c && data(c.dal) && data(c.al) && c.dal <= c.al) { SOT.per = ['30', '365', '3650', 'tutto'].includes(c.per) ? c.per : ''; SOT.dal = c.dal; SOT.al = c.al; }
+  if (SOT.per) _sotPeriodo(SOT.per);
+  espEl('sotW').value = SOT.w; espEl('sotMag').value = SOT.m; espEl('sotDal').max = espEl('sotAl').max = _sotOggi(); sotMostraDate();
+  SOT.map = espMappa('sotMap', [42.3, 12.6], 5);
   SOT.lay = L.layerGroup().addTo(SOT.map); SOT.ren = L.canvas({ padding: .3 });
-  const mk = (k, t) => { const m = L.marker([0, 0], { icon: espPalla(t, '#C2410C'), draggable: true, autoPan: true, zIndexOffset: 1000, title: 'Trascina il punto ' + t }).addTo(SOT.map);
-    m.on('drag', () => { const p = m.getLatLng(); SOT[k] = [p.lat, p.lng]; sotLinea(); }); m.on('dragend', () => { SOT.libera = true; sotCarica(); }); return m; };
-  SOT.ma = mk('a', 'A'); SOT.mb = mk('b', 'B');
-  SOT.fascia = L.polygon([], { color: '#C2410C', weight: 1.5, fillOpacity: .08, interactive: false }).addTo(SOT.map);
-  SOT.linea = L.polyline([], { color: '#C2410C', weight: 3, interactive: false }).addTo(SOT.map);
-  sotZona(0);
+  if (c && ok(c.a) && ok(c.b)) { SOT.nome = String(c.nome || ''); if (SOT.nome) espEl('sotIn').value = SOT.nome; sotMetti(c.a, c.b, true); }
+  else if (userLat != null) sotLuogo({ nome: 'La mia posizione', lat: userLat, lon: userLon });
 }
-function sotZona(i) {
-  const p = SOT_PRE[i]; SOT.i = i; SOT.libera = false; SOT.a = p.a.slice(); SOT.b = p.b.slice(); espOn('sotPre', i);
+/* ── dove ── */
+/* mette il taglio tra i punti A e B; "vai": sposta anche la mappa */
+function sotMetti(a, b, vai) {
+  SOT.a = a.slice(); SOT.b = b.slice();
+  if (!SOT.ma) {
+    const mk = (k, t) => { const m = L.marker(SOT[k], { icon: espPalla(t, '#C2410C'), draggable: true, autoPan: true, zIndexOffset: 1000, title: 'Trascina il punto ' + t }).addTo(SOT.map);
+      m.on('drag', () => { const p = m.getLatLng(); SOT[k] = [p.lat, p.lng]; sotLinea(); }); m.on('dragend', () => { sotSenzaNome(); sotCarica(); }); return m; };
+    SOT.fascia = L.polygon([], { color: '#C2410C', weight: 1.5, fillOpacity: .08, interactive: false }).addTo(SOT.map);
+    SOT.linea = L.polyline([], { color: '#C2410C', weight: 3, interactive: false }).addTo(SOT.map);
+    SOT.ma = mk('a', 'A'); SOT.mb = mk('b', 'B');
+  }
   SOT.ma.setLatLng(SOT.a); SOT.mb.setLatLng(SOT.b); sotLinea();
-  setTimeout(() => { SOT.map.invalidateSize(); SOT.map.fitBounds(SOT.fascia.getBounds(), { padding: [24, 24], animate: false }); }, 60);
+  if (vai) setTimeout(() => { SOT.map.invalidateSize(); SOT.map.fitBounds(SOT.fascia.getBounds(), { padding: [34, 34], animate: false }); }, 60);
   sotCarica();
 }
+/* taglio da ovest a est, lungo "km", con al centro il punto dato */
+function sotIntorno(lat, lon, km, vai) { const d = km / 2 / (111.19 * Math.cos(lat * Math.PI / 180)); sotMetti([lat, lon - d], [lat, lon + d], vai); }
+function sotLuogo(l) { SOT.nome = l.nome; espEl('sotIn').value = l.nome; espEl('sotSug').hidden = true; sotIntorno(l.lat, l.lon, 40, true); }
+function sotSenzaNome() { SOT.nome = ''; espEl('sotIn').value = ''; }
+function sotQuiMappa() {
+  const c = SOT.map.getCenter(), b = SOT.map.getBounds(), km = haverDist(c.lat, b.getWest(), c.lat, b.getEast());
+  sotSenzaNome(); sotIntorno(c.lat, c.lng, Math.max(4, Math.min(600, km * .65)), false);
+}
+function sotGira() {
+  if (!SOT.a) { sotQuiMappa(); return; }
+  const m = [(SOT.a[0] + SOT.b[0]) / 2, (SOT.a[1] + SOT.b[1]) / 2], c = Math.cos(m[0] * Math.PI / 180), x = (SOT.b[1] - m[1]) * c, y = SOT.b[0] - m[0], q = Math.SQRT1_2, X = (x - y) * q, Y = (x + y) * q;
+  sotMetti([m[0] - Y, m[1] - X / c], [m[0] + Y, m[1] + X / c], false);
+}
+async function sotCerca() {
+  const box = espEl('sotSug'), q = _stNorm(espEl('sotIn').value);
+  if (q.length < 2) { box.hidden = true; return; }
+  let com; try { com = await loadComuniData(); } catch (e) { return; }
+  if (_stNorm(espEl('sotIn').value) !== q || document.activeElement !== espEl('sotIn')) return;
+  SOT.sug = com.map(c => [c, _stNorm(c[0])]).filter(([, n]) => n.includes(q))
+    .sort(([a, n], [b, k]) => (k === q) - (n === q) || k.startsWith(q) - n.startsWith(q) || a[0].localeCompare(b[0], 'it')).slice(0, 8).map(x => x[0]);
+  box.innerHTML = SOT.sug.length ? SOT.sug.map((c, i) => `<button type="button" onclick="sotPrendi(${i})"><b>${_esc(c[0])}</b><span>${_esc(c[1])}</span></button>`).join('') : '<div class="st-sug-empty">Nessun comune trovato</div>';
+  box.hidden = false;
+}
+document.addEventListener('click', e => { if (!e.target.closest('#sectionSottosuolo .field')) espEl('sotSug').hidden = true; });
+function sotPrendi(i) { const c = SOT.sug[i]; if (c) sotLuogo({ nome: `${c[0]} (${c[1]})`, lat: c[2], lon: c[3] }); }
+function sotQui() {
+  if (userLat != null) { sotLuogo({ nome: 'La mia posizione', lat: userLat, lon: userLon }); return; }
+  if (!navigator.geolocation) { showToast('Il browser non può dirmi dove sei.'); return; }
+  navigator.geolocation.getCurrentPosition(p => { userLat = p.coords.latitude; userLon = p.coords.longitude; sotQui(); }, () => showToast('Posizione non disponibile: scrivi il nome di un comune.'), { timeout: 12000 });
+}
+/* ── quando e quanto ── */
+function _sotPeriodo(v) { SOT.per = v; SOT.al = _sotOggi(); SOT.dal = v === 'tutto' ? '1985-01-01' : v === '30' ? toLocal(new Date(Date.now() - 30 * GIORNO)).slice(0, 10) : (SOT.al.slice(0, 4) - v / 365) + SOT.al.slice(4).replace('-02-29', '-02-28'); }
+function sotMostraDate() { espEl('sotDal').value = SOT.dal; espEl('sotAl').value = SOT.al; espOn('sotPer', SOT.per); }
+function sotPeriodo(v) { _sotPeriodo(v); sotMostraDate(); sotCarica(); }
+function sotDate() {
+  const d = espEl('sotDal').value, a = espEl('sotAl').value;
+  if (!d || !a) { sotMostraDate(); return; }
+  if (d < '1985-01-01') { showToast('Il catalogo parte dal 1985.'); sotMostraDate(); return; }
+  if (d > a) { showToast('La data di inizio viene dopo quella di fine.'); sotMostraDate(); return; }
+  SOT.dal = d; SOT.al = a; SOT.per = ''; sotMostraDate(); sotCarica();
+}
+function sotOpz() { SOT.m = +espEl('sotMag').value; SOT.w = +espEl('sotW').value; if (SOT.a) { sotLinea(); sotCarica(); } }
 /* coordinate in km rispetto ad A: "x" lungo la linea, "y" di lato */
 function sotGeo() {
   const [la, lo] = SOT.a, k = 111.19, c = Math.cos((SOT.a[0] + SOT.b[0]) / 2 * Math.PI / 180), dx = (SOT.b[1] - lo) * k * c, dy = (SOT.b[0] - la) * k, L_ = Math.max(1, Math.hypot(dx, dy)), ux = dx / L_, uy = dy / L_;
   return { L: L_, proietta: (lat, lon) => { const x = (lon - lo) * k * c, y = (lat - la) * k; return [x * ux + y * uy, -x * uy + y * ux]; }, punto: (x, y) => [la + (x * uy + y * ux) / k, lo + (x * ux - y * uy) / (k * c)] };
 }
 function sotLinea() {
-  const g = sotGeo(), w = SOT_PRE[SOT.i].w / 2;
+  const g = sotGeo(), w = SOT.w / 2;
   SOT.linea.setLatLngs([SOT.a, SOT.b]); SOT.fascia.setLatLngs([g.punto(0, w), g.punto(g.L, w), g.punto(g.L, -w), g.punto(0, -w)]);
 }
 async function sotCarica() {
-  const p = SOT_PRE[SOT.i], tok = ++SOT.tok, sub = espEl('sotSub'), b = SOT.fascia.getBounds(), g = sotGeo(), w = p.w / 2;
-  espEl('sotTit').textContent = SOT.libera ? 'La tua sezione' : p.n; sub.innerHTML = '<span class="spin"></span> Scarico le scosse…';
-  espEl('sotNota').innerHTML = SOT.libera ? '' : `<div class="felt-card"><div class="felt-h">Cosa stai guardando</div><p class="esp-p">${p.t}</p></div>`;
+  if (!SOT.a) return;
+  const tok = ++SOT.tok, sub = espEl('sotSub'), b = SOT.fascia.getBounds(), g = sotGeo(), w = SOT.w / 2, m = SOT.m, gg = v => v.split('-').reverse().join('/');
+  try { localStorage.setItem('itq_sot', JSON.stringify({ a: SOT.a, b: SOT.b, nome: SOT.nome, w: SOT.w, m, per: SOT.per, dal: SOT.dal, al: SOT.al })); } catch (e) {}
+  espEl('sotTit').textContent = SOT.nome === 'La mia posizione' ? 'Sotto di te' : SOT.nome ? 'Sotto ' + SOT.nome : 'La tua sezione';
+  sub.innerHTML = '<span class="spin"></span> Scarico le scosse…';
   try {
-    const l = await espQuery({ starttime: p.da + '-01-01T00:00:00', minmag: p.m, minlat: b.getSouth().toFixed(3), maxlat: b.getNorth().toFixed(3), minlon: b.getWest().toFixed(3), maxlon: b.getEast().toFixed(3) });
+    const l = await espQuery({ starttime: espIso(_romeDay(SOT.dal)), endtime: espIso(_romeDay(SOT.al, true)), ...(m ? { minmag: m } : {}), orderby: 'magnitude', minlat: b.getSouth().toFixed(3), maxlat: b.getNorth().toFixed(3), minlon: b.getWest().toFixed(3), maxlon: b.getEast().toFixed(3) });
     if (tok !== SOT.tok) return;
     SOT.evs = l.map(e => { const [x, y] = g.proietta(e.lat, e.lon); return { e, x, y }; }).filter(o => o.x >= 0 && o.x <= g.L && Math.abs(o.y) <= w);
-    SOT.L = g.L; SOT.sel = null; SOT.lay.clearLayers();
-    SOT.evs.forEach(o => L.circleMarker([o.e.lat, o.e.lon], { renderer: SOT.ren, radius: Math.max(1.5, (o.e.mag - p.m) * 2 + 1.5), stroke: false, fillColor: depthCol(o.e.depth), fillOpacity: .6, interactive: false }).addTo(SOT.lay));
+    SOT.L = g.L; SOT.sel = null; SOT.lay.clearLayers(); const n = SOT.evs.length; espEl('sotBox').hidden = !n;
+    SOT.evs.forEach(o => L.circleMarker([o.e.lat, o.e.lon], { renderer: SOT.ren, radius: Math.max(1.5, (o.e.mag - m) * 2 + 1.5), stroke: false, fillColor: depthCol(o.e.depth), fillOpacity: .6, interactive: false }).addTo(SOT.lay));
     espEl('sotSel').textContent = 'Tocca un punto per sapere di che scossa si tratta.';
     sotDisegna();
-    sub.textContent = SOT.evs.length ? `${SOT.evs.length === 1 ? '1 scossa' : espInt(SOT.evs.length) + ' scosse'} da magnitudo ${espN(p.m)} dal ${p.da}, in una fascia larga ${p.w} km.${l.length >= 20000 ? ' Sono le prime 20.000: accorcia la linea per vederle tutte.' : ''} ${SOT.esag > 1.15 ? `La profondità è ingrandita ${espN(SOT.esag)} volte.` : SOT.esag < .87 ? `La profondità è schiacciata: in realtà scende ${espN(1 / SOT.esag)} volte di più.` : 'Altezza e larghezza sono nella stessa scala.'}` : `Nessuna scossa da magnitudo ${espN(p.m)} dal ${p.da} sotto questa linea.`;
-  } catch (e) { if (tok === SOT.tok) sub.innerHTML = 'Non riesco a scaricare le scosse. <button type="button" class="chip esp-riprova" onclick="sotCarica()">Riprova</button>'; }
+    const quali = `${m ? `da magnitudo ${espN(m)} ` : ''}dal ${gg(SOT.dal)} al ${gg(SOT.al)}`;
+    sub.textContent = n ? `${n === 1 ? '1 scossa' : espInt(n) + ' scosse'} ${quali}, in una fascia larga ${SOT.w} km e lunga ${espInt(g.L)}.${l.length >= 20000 ? ' Sono tantissime: qui vedi solo le più forti.' : ''} ${SOT.esag > 1.15 ? `La profondità è ingrandita ${espN(SOT.esag)} volte.` : SOT.esag < .87 ? `La profondità è schiacciata: in realtà scende ${espN(1 / SOT.esag)} volte di più.` : 'Altezza e larghezza sono nella stessa scala.'}`
+      : `Nessuna scossa ${quali} sotto questa linea. Prova con un periodo più lungo, una magnitudo più bassa o una fascia più larga.`;
+  } catch (e) { if (tok === SOT.tok) { espEl('sotBox').hidden = true; SOT.lay.clearLayers(); sub.innerHTML = 'Non riesco a scaricare le scosse. <button type="button" class="chip esp-riprova" onclick="sotCarica()">Riprova</button>'; } }
 }
 function sotDisegna() {
-  if (!SOT.L) return;
+  if (!SOT.L || espEl('sotBox').hidden) return;
   const pr = SOT.evs.map(o => o.e.depth).sort((a, b) => a - b), q = pr[Math.floor(pr.length * .995)] || 10;
   const passi = [1, 2, 5, 10, 20, 50, 100, 200], zmax = [5, 10, 15, 20, 30, 40, 60, 100, 200, 300, 400, 500, 700].find(z => z >= q * 1.04) || 700;
   const larg = espEl('sotCv').parentElement.clientWidth - 32, l = 44, r = 8, t = 26, b = 24, pw = Math.max(200, larg - l - r), giusta = pw * zmax / SOT.L, ph = Math.max(190, Math.min(440, giusta));
@@ -639,7 +680,7 @@ function sotDisegna() {
   for (let z = 0; z <= zmax; z += pz) { c.strokeStyle = z ? '#EFE8DC' : '#1C1917'; c.lineWidth = z ? 1 : 1.5; c.beginPath(); c.moveTo(l, Y(z)); c.lineTo(w - r, Y(z)); c.stroke(); c.fillStyle = '#5F574F'; c.textAlign = 'right'; c.fillText(z ? z + ' km' : '0', l - 6, Y(z) + 4); }
   c.textAlign = 'center'; for (let x = 0; x <= SOT.L; x += px) c.fillText(x + (x ? '' : ' km'), Math.max(l + 10, Math.min(w - 14, X(x))), t + ph + 16);
   c.fillStyle = '#C2410C'; c.font = '700 14px Inter,system-ui,sans-serif'; c.fillText('A', l + 6, 17); c.fillText('B', w - r - 6, 17); c.fillStyle = '#5F574F'; c.font = '11px Inter,system-ui,sans-serif'; c.fillText('superficie', (l + w) / 2, 17);
-  const m0 = SOT_PRE[SOT.i].m; SOT.pts = [];
+  const m0 = SOT.m; SOT.pts = [];
   SOT.evs.slice().sort((p, q) => p.e.mag - q.e.mag).forEach(o => {
     if (o.e.depth > zmax) return; const x = X(o.x), y = Y(Math.max(0, o.e.depth)), rr = Math.max(1.6, 1.6 + (o.e.mag - m0) * 2.4);
     c.globalAlpha = o.e.mag >= m0 + 2 ? .9 : .5; c.fillStyle = depthCol(o.e.depth); c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill();
@@ -1002,53 +1043,3 @@ async function cerMostra(i, tok = CER.tok) {
   if (vivo() && CER.map === map && espEl('cerIngv')) espEl('cerIngv').innerHTML = testo;
 }
 const cerErrore = e => Math.max(2, e.km * 1.5);
-
-/* ================================================================
-   PAGELLA — le stime della rete neurale alla prova dei fatti
-================================================================ */
-const PAG_K = 'itq_pagella', PAG_ATTESA = 2;   /* giorni in più, perché l'INGV finisca di rivedere i dati */
-function pagLeggi() { try { const l = JSON.parse(localStorage.getItem(PAG_K) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
-function pagScrivi(l) { try { localStorage.setItem(PAG_K, JSON.stringify(l.slice(-80))); } catch (e) {} }
-function espPagellaSalva(R) {
-  try {
-    const z = R.zone, at = Date.now(), o = {
-      at, zona: { n: z.n, all: !!z.all, lat: z.lat, lon: z.lon, r: z.r }, m: R.minMag, H: R.H,
-      stima: Math.round(R.fN.reduce((a, b) => a + b.mean, 0) * 10) / 10, lo: R.sim.totLo, hi: R.sim.totHi,
-      prima: Math.round(R.S.nAdj.slice(-R.H).reduce((a, b) => a + b, 0)), pBig: R.sim.pBig, bigM: R.sim.bigM
-    };
-    /* se la rifai nello stesso giorno vale l'ultima: si evita di contare due volte la stessa stima */
-    const g = t => _oraIt(t).slice(0, 10), l = pagLeggi().filter(x => !(x.zona.n === z.n && x.m === o.m && x.H === o.H && g(x.at) === g(at)));
-    l.push(o); pagScrivi(l);
-  } catch (e) { console.warn('Pagella non salvata:', e.message); }
-}
-async function pagVerifica(o) {
-  const z = o.zona, p = { starttime: espIso(o.at), endtime: espIso(o.at + o.H * GIORNO), minmag: o.m, minlat: 35, maxlat: 48, minlon: 6, maxlon: 19.5 };
-  const evs = (await espQuery(p)).filter(e => z.all || haversine(e.lat, e.lon, z.lat, z.lon) <= z.r);
-  return { n: evs.length, max: evs.length ? Math.max(...evs.map(e => e.mag)) : null };
-}
-async function pagMostra() {
-  const out = espEl('pagOut'), l = pagLeggi();
-  if (!l.length) { out.innerHTML = '<section class="panel"><div class="lab-body esp-vuoto"><p class="esp-p">Ancora nessuna stima da controllare. Fai lavorare la rete neurale su una zona: tra qualche giorno troverai qui il voto.</p><button type="button" class="btn btn-purple" onclick="goSection(\'rete\')">Vai alla rete neurale</button></div></section>'; return; }
-  const pronte = l.filter(o => !o.esito && Date.now() > o.at + (o.H + PAG_ATTESA) * GIORNO);
-  if (pronte.length) {
-    out.innerHTML = espAttesa('Confronto le stime con i dati INGV…');
-    for (const o of pronte) try { o.esito = await pagVerifica(o); } catch (e) {}
-    /* rilegge prima di scrivere: nel frattempo potrebbe esserci una stima nuova */
-    const nuove = pagLeggi(); nuove.forEach(x => { const o = pronte.find(y => y.at === x.at && y.zona.n === x.zona.n); if (o && o.esito) x.esito = o.esito; }); pagScrivi(nuove);
-  }
-  const ok = l.filter(o => o.esito), dentro = o => o.esito.n >= o.lo && o.esito.n <= o.hi;
-  let testa = '';
-  if (ok.length) {
-    const c = ok.filter(dentro).length, meglio = ok.filter(o => Math.abs(o.stima - o.esito.n) < Math.abs(o.prima - o.esito.n)).length;
-    testa = `<div class="lab-tiles"><div><b>${c} su ${ok.length}</b><span>volte il numero vero era nell'intervallo previsto. Dovrebbe riuscirci 8 volte su 10.</span></div><div><b>${meglio} su ${ok.length}</b><span>volte ha fatto meglio di chi dice "sarà come il periodo prima".</span></div></div>
-      ${ok.length < 10 ? '<p class="felt-p">Con meno di dieci stime il voto conta poco: può essere fortuna o sfortuna.</p>' : ''}`;
-  }
-  out.innerHTML = testa + `<section class="panel esp-gap"><div class="panel-header"><h2>Le stime</h2></div><div class="lab-body">${l.slice().reverse().map(o => {
-    const fine = o.at + o.H * GIORNO, gg = Math.ceil((fine - Date.now()) / GIORNO), [cls, t] = o.esito ? dentro(o) ? ['ok', 'Centrata'] : o.esito.n > o.hi ? ['amb', 'Troppo bassa'] : ['amb', 'Troppo alta'] : ['', gg > 0 ? `Mancano ${gg} giorn${gg === 1 ? 'o' : 'i'}` : 'In verifica'];
-    const pb = o.pBig < .01 ? 'meno dell\'1%' : Math.round(o.pBig * 100) + '%';
-    return `<div class="lab-row"><div class="lab-rt"><div class="lab-rh"><b>${_esc(o.zona.n)}</b><span class="lab-p ${cls}">${t}</span></div>
-      <span>Dal ${_oraIt(o.at).slice(0, 10)} al ${_oraIt(fine).slice(0, 10)}, da magnitudo ${espN(o.m)}</span>
-      <span>Previste ${espInt(o.stima)} scosse (tra ${o.lo} e ${o.hi})${o.esito ? `, <b>ce ne sono state ${o.esito.n}</b>` : ''}</span>
-      <span>Probabilità di almeno una da magnitudo ${espN(o.bigM)}: ${pb}${o.esito ? o.esito.max >= o.bigM ? `. C'è stata: M${espN(o.esito.max)}` : '. Non c\'è stata' : ''}</span></div></div>`;
-  }).join('')}</div></section><p class="esp-nota">Le stime restano su questo dispositivo. Una stima giusta non vuol dire saper prevedere i terremoti: qui si conta soltanto quante scosse piccole ci sono state.</p>`;
-}

@@ -9,7 +9,6 @@
 .esp-att{padding:28px 12px;text-align:center;font-size:14px;color:#5F574F;}
 .esp-riprova{flex:none;min-width:0;height:auto;min-height:40px;padding:0 14px;margin:6px 4px 0;}
 .esp-tit{font-size:21px;font-weight:700;color:#1C1917;}
-.esp-tit.raro,.esp-tit.mai{color:#C2410C;}
 .esp-riga{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-top:1px solid #EFE8DC;font-size:14px;line-height:1.45;}
 .esp-riga b{font-weight:600;}
 .esp-riga span{color:#3F3833;}
@@ -47,6 +46,27 @@
 .asc-n{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .asc-n b{font-size:15px;}
 .asc-n span{font-size:12.5px;color:#5F574F;}
+.asc.zero .asc-n{grid-column:1/-1;}
+.asc-n em{font-style:normal;font-weight:600;color:#C2410C;}
+/* cerca un altro terremoto */
+.esp-coppia{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+.esp-coppia .field{min-width:0;}
+.esp-coppia input,.esp-coppia select{width:100%;min-width:0;box-sizing:border-box;}
+.esp-coppia input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px;}
+.tro summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;font-size:15px;font-weight:600;color:#C2410C;cursor:pointer;list-style:none;}
+.tro summary::-webkit-details-marker{display:none;}
+.tro summary::after{content:'+';font-size:22px;font-weight:500;}
+.tro[open] summary::after{content:'–';}
+.tro-ev{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border:none;border-top:1px solid #EFE8DC;background:#FFFFFF;color:#1C1917;font:500 14px/1.35 var(--font);text-align:left;cursor:pointer;}
+.tro-ev:hover{background:#FFF8F3;}
+.tro-ev b{min-width:34px;font-size:18px;}
+.tro-ev span{min-width:0;overflow-wrap:anywhere;}
+.tro-ev small{display:block;font-size:12.5px;color:#5F574F;}
+.tro-ev.altri{justify-content:center;font-weight:600;color:#C2410C;}
+.esp-dentro{margin:0;padding:0 16px 12px;}
+.esp-sotto{padding-top:12px;}
+.esp-sotto button{white-space:normal;line-height:1.25;}
+#sectionSottosuolo [hidden]{display:none!important;}
 /* riconosci le scosse */
 .cer-due{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
 .cer-vic{margin-top:8px;}

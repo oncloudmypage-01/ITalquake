@@ -36,13 +36,13 @@ try {
 
 /* Aumenta il numero a ogni nuova versione pubblicata: è così che i dispositivi
    si accorgono dell'aggiornamento e mostrano "Nuova versione disponibile". */
-const CACHE = 'italquake-v55';
+const CACHE = 'italquake-v56';
 /* Schede e immagini DISS: cache separata che sopravvive agli aggiornamenti */
 const DISS_CACHE = 'italquake-diss';
 
 /* Senza questi l'app non parte: se uno manca, l'aggiornamento non viene installato */
 const PRECACHE = [
-  './index.html', './miniseed.js', './esplora.js', './esplora.css', './manifest.json',
+  './index.html', './miniseed.js', './rombo.js', './esplora.js', './esplora.css', './manifest.json',
   './lib/leaflet-1.9.4/leaflet.js', './lib/leaflet-1.9.4/leaflet.css',
   './lib/font/inter.css', './lib/font/inter-latin.woff2',
   './lib/firebase-10.12.2/firebase-app-compat.js', './lib/firebase-10.12.2/firebase-auth-compat.js',
