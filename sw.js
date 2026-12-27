@@ -36,7 +36,7 @@ try {
 
 /* Aumenta il numero a ogni nuova versione pubblicata: è così che i dispositivi
    si accorgono dell'aggiornamento e mostrano "Nuova versione disponibile". */
-const CACHE = 'italquake-v56';
+const CACHE = 'italquake-v57';
 /* Schede e immagini DISS: cache separata che sopravvive agli aggiornamenti */
 const DISS_CACHE = 'italquake-diss';
 

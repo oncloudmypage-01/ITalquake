@@ -276,24 +276,26 @@ async function troPrendi(sec, i) {
 }
 /* Stazioni accese quel giorno intorno all'epicentro: alcune vicine e alcune via via più lontane */
 const _espSta = new Map();
+const espRaggio = ev => ev.mag < 2.5 ? 0.6 : ev.mag < 3.5 ? 1 : ev.mag < 4.5 ? 1.6 : 3;
+/* stazioni con un canale verticale, dalla più vicina; "reti" vuoto = tutte */
+async function espChiediStazioni(ev, reti, raggio) {
+  const ot = Date.parse(ev.time);
+  const r = await fetch(`${ST_BASE}?level=channel&format=text&latitude=${ev.lat}&longitude=${ev.lon}&maxradius=${raggio}&channel=HHZ,EHZ,HNZ${reti ? '&network=' + reti : ''}&starttime=${espIso(ot)}&endtime=${espIso(ot + 60000)}`, { signal: AbortSignal.timeout(40000) });
+  if (r.status === 204) return [];
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const pref = { HHZ: 0, EHZ: 1, HNZ: 2 }, by = {};
+  (await r.text()).split(/\r?\n/).filter(l => l && !l.startsWith('#')).forEach(l => {
+    const p = l.split('|'); if (p.length < 6) return;
+    const k = p[0] + '.' + p[1], c = { net: p[0], sta: p[1], loc: p[2], cha: p[3], lat: +p[4], lon: +p[5], scala: +p[11] };
+    if (!by[k] || pref[c.cha] < pref[by[k].cha]) by[k] = c;
+  });
+  return Object.values(by).map(c => ({ ...c, dist: haverDist(ev.lat, ev.lon, c.lat, c.lon) })).sort((a, b) => a.dist - b.dist);
+}
 async function espElencoStazioni(ev) {
   if (_espSta.has(ev.id)) return _espSta.get(ev.id);
-  const ot = Date.parse(ev.time), raggio = ev.mag < 2.5 ? 0.6 : ev.mag < 3.5 ? 1 : ev.mag < 4.5 ? 1.6 : 3;
-  const chiedi = async rete => {
-    const r = await fetch(`${ST_BASE}?level=channel&format=text&latitude=${ev.lat}&longitude=${ev.lon}&maxradius=${raggio}&channel=HHZ,EHZ,HNZ${rete}&starttime=${espIso(ot)}&endtime=${espIso(ot + 60000)}`, { signal: AbortSignal.timeout(40000) });
-    if (r.status === 204) return [];
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const pref = { HHZ: 0, EHZ: 1, HNZ: 2 }, by = {};
-    (await r.text()).split(/\r?\n/).filter(l => l && !l.startsWith('#')).forEach(l => {
-      const p = l.split('|'); if (p.length < 6) return;
-      const k = p[0] + '.' + p[1], c = { net: p[0], sta: p[1], loc: p[2], cha: p[3], lat: +p[4], lon: +p[5], scala: +p[11] };
-      if (!by[k] || pref[c.cha] < pref[by[k].cha]) by[k] = c;
-    });
-    return Object.values(by).map(c => ({ ...c, dist: haverDist(ev.lat, ev.lon, c.lat, c.lon) })).sort((a, b) => a.dist - b.dist);
-  };
   /* la sola rete nazionale risponde molto prima; le altre servono se le stazioni sono poche */
-  let l = await chiedi('&network=IV');
-  if (l.length < 8) l = await chiedi('');
+  let l = await espChiediStazioni(ev, 'IV', espRaggio(ev));
+  if (l.length < 8) l = await espChiediStazioni(ev, '', espRaggio(ev));
   if (_espSta.size > 10) _espSta.clear();
   _espSta.set(ev.id, l);
   return l;
@@ -305,15 +307,20 @@ async function espStazioni(ev, quante) {
   for (let k = 1; k <= n; k++) out.push(resto[Math.floor(resto.length * k / n) - 1]);
   return [...new Set(out)].filter(Boolean);
 }
-/* la più vicina della rete nazionale che ha davvero dati in quel momento (per Sismogrammi) */
+/* la più vicina che ha davvero dati in quel momento (per Sismogrammi): prima la rete nazionale;
+   se non ce ne sono, o sono lontane, si guarda anche nelle altre reti permanenti */
 async function espVicinaConDati(ev) {
-  try {
-    const ot = Date.parse(ev.time), l = (await espElencoStazioni(ev)).filter(s => s.net === 'IV' && stations.some(x => x.code === s.sta)).slice(0, 8);
+  const ot = Date.parse(ev.time);
+  const prima = async l => {
     const ok = await Promise.all(l.map(s => fetch(`${DS_BASE}?network=${s.net}&station=${s.sta}&location=${s.loc || '--'}&channel=${s.cha}&starttime=${espIso(ot)}&endtime=${espIso(ot + 60000)}`, { signal: AbortSignal.timeout(20000) })
       .then(async r => { const m = r.status === 200 && MiniSEED.parse(await r.arrayBuffer()); return !!m && m.samples.length / m.sampleRate - m.buchiSec > 50; }).catch(() => false)));
-    const s = l[ok.indexOf(true)];
-    return s ? { code: s.sta, cha: s.cha, dist: s.dist } : null;
-  } catch (e) { return null; }
+    const s = l[ok.indexOf(true)]; return s ? { net: s.net, code: s.sta, cha: s.cha, dist: s.dist } : null;
+  };
+  let naz = null;
+  try { naz = await prima((await espElencoStazioni(ev)).filter(s => s.net === 'IV' && stations.some(x => x.code === s.sta)).slice(0, 8)); } catch (e) {}
+  if (naz && naz.dist < 60) return naz;
+  try { const alt = await prima((await espChiediStazioni(ev, REG_NETS.map(n => n.code).join(','), Math.max(1, espRaggio(ev)))).filter(s => !naz || s.dist < naz.dist).slice(0, 8)); return alt || naz; }
+  catch (e) { return naz; }
 }
 async function espTraccia(st, t0, t1) {
   const u = `${DS_BASE}?network=${st.net}&station=${st.sta}&location=${st.loc || '--'}&channel=${st.cha}&starttime=${espIso(t0)}&endtime=${espIso(t1)}`;

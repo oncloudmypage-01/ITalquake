@@ -45,6 +45,7 @@ Font Inter, angoli arrotondati (schede 18 px, bottoni 10–14 px), niente gradie
 - **Orari**: per l'utente si mostra sempre l'**ora italiana** (`Europe/Rome`), non l'UTC.
 - **Diretta GlobalQuake**: il lettore YouTube si crea con l'IFrame API (`videoId: 'live_stream'`). Per tornare indietro si usa `currentTime` misurato al primo PLAYING.
 - I dati INGV arrivano dal servizio FDSN (`webservices.ingv.it/fdsnws/event/1/query`).
+- **Reti sismiche**: in Sismogrammi, "Altre reti" usa l'elenco `REG_NETS` in `index.html`. Prima di aggiungere una rete controlla che l'INGV dia davvero i tracciati (Enel `EL`, per esempio, li nega). Per i terremoti vecchi la più utile è `MN` (MedNet).
 
 ## Provare le modifiche
 
