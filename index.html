@@ -3155,16 +3155,14 @@ body.sv-on{overflow:hidden;}
     <div class="eqd-map" id="eqdMap"></div>
     <div class="eqd-tabs">
       <button class="eqd-tab active" id="eqdTabDati" onclick="eqdSwitchTab('dati')">Dati</button>
-      <button class="eqd-tab" id="eqdTabNormale" onclick="eqdSwitchTab('normale')">È normale?</button>
       <button class="eqd-tab" id="eqdTabOnde" onclick="eqdSwitchTab('onde')">Onde</button>
       <button class="eqd-tab" id="eqdTabLoc" onclick="eqdSwitchTab('localita')">Località</button>
     </div>
     <div class="eqd-body">
-      <div class="eqd-pane active" id="eqdPaneDati"></div>
-      <div class="eqd-pane" id="eqdPaneNormale"><div id="eqdContesto"></div><div id="eqdNestore"></div></div>
+      <div class="eqd-pane active" id="eqdPaneDati"><div id="eqdDati"></div><div id="eqdNestore"></div></div>
       <div class="eqd-pane" id="eqdPaneOnde">
         <button type="button" class="esp-go" onclick="espDaScheda('onde')"><b>Onde in viaggio</b><span>Guarda le onde allargarsi sulla mappa e quando arrivano a casa tua</span></button>
-        <button type="button" class="esp-go" onclick="espDaScheda('ascolta')"><b>Ascolta il terremoto</b><span>La registrazione accelerata fino a diventare un suono</span></button>
+        <button type="button" class="esp-go" onclick="espDaScheda('ascolta')"><b>Ascolta il terremoto</b><span>Il rombo ricostruito: un boato da vicino, un tuono da lontano</span></button>
         <button type="button" class="esp-go" id="eqdRsBtn" onclick="openRecordSection()"><b>Come l'hanno registrato</b><span>I tracciati delle stazioni, dalla più vicina alla più lontana</span></button>
         <button type="button" class="esp-go" id="eqdSeisBtn" onclick="eqdGoSeismo()"><b>Stazione più vicina</b><span>Aprila in Sismogrammi e scegli tu canale e orari</span></button>
       </div>
@@ -3177,6 +3175,7 @@ body.sv-on{overflow:hidden;}
 <script src="./lib/leaflet-1.9.4/leaflet.js"></script>
 <script src="./miniseed.js"></script>
 <script src="./nestore/nestore-core.js"></script>
+<script src="./rombo.js"></script>
 <script src="./esplora.js"></script>
 <script>
 /* Doppio tocco per ingrandire le mappe anche su iPhone (Safari non lo trasforma in
@@ -3263,7 +3262,7 @@ L.Map.addInitHook(function(){
 let eqMapInited=false, stMapInited=false, seisMapInited=false, fmMapInited=false;
 
 /* sezioni scritte in esplora.js */
-const ESP_TITOLI={settimana:['stats','La settimana'],normale:['stats','È normale?'],onde:['quake','Onde in viaggio'],ascolta:['seismo','Ascolta'],rivivi:['clock','Rivivi una sequenza'],sottosuolo:['map','Sottosuolo'],cerca:['seismo','Riconosci le scosse'],pagella:['forecast','Pagella']};
+const ESP_TITOLI={settimana:['stats','La settimana'],onde:['quake','Onde in viaggio'],ascolta:['seismo','Ascolta'],rivivi:['clock','Rivivi una sequenza'],sottosuolo:['map','Sottosuolo'],cerca:['seismo','Riconosci le scosse']};
 /* ── HISTORY NAVIGATION (frecce browser + tasto indietro mobile) ── */
 let _navFromHistory=false;
 
@@ -4394,19 +4393,18 @@ function closeEqDetail(){
 }
 
 function eqdSwitchTab(tab){
-  for(const[k,id]of Object.entries({dati:'Dati',normale:'Normale',onde:'Onde',localita:'Loc'})){
+  for(const[k,id]of Object.entries({dati:'Dati',onde:'Onde',localita:'Loc'})){
     document.getElementById('eqdTab'+id).classList.toggle('active',tab===k);
     document.getElementById('eqdPane'+id).classList.toggle('active',tab===k);
   }
   document.querySelector('#eqdSheet .eqd-body').scrollTop=0;
-  if(tab==='normale'&&_eqdCtx)espContesto(_eqdCtx.ev);
   if(tab==='localita'&&_eqdCtx) renderEqdLocalita(_eqdCtx.ev);
 }
 
 function renderEqdDati(ev){
   const localStr=_oraIt(ev.time,true);
   const distVal=userLat!=null?haverDist(userLat,userLon,ev.lat,ev.lon):null;
-  document.getElementById('eqdPaneDati').innerHTML=`
+  document.getElementById('eqdDati').innerHTML=`
     <div class="eqd-grid">
       <div class="eqd-box"><div class="k">Magnitudo</div><div class="v" style="color:#B42318;">${ev.mag.toFixed(1)}</div></div>
       <div class="eqd-box"><div class="k">Profondità</div><div class="v">${ev.depth.toFixed(1)} km</div></div>
@@ -8754,7 +8752,6 @@ async function runRete(){
     bar.style.width='100%';
     _nnLast={zone,minMag,H,S,fN,fM,maeNN,maePers,capped:false,tot,days,epi,hist,yrs,sim};
     _nnRender(_nnLast);
-    espPagellaSalva(_nnLast);
     st.textContent=`Fatto: ${tot.toLocaleString('it-IT')} eventi in ${S.nd.toLocaleString('it-IT')} giorni${days==='all'?' (tutto il catalogo INGV dal 1985)':''}, ${NN_ENS} reti addestrate${strong?', più '+strong.length.toLocaleString('it-IT')+' terremoti storici per il confronto':''}.`;st.className='status ok';
   }catch(e){
     st.textContent='Errore: '+e.message;st.className='status err';console.error('runRete:',e);
