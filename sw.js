@@ -36,13 +36,13 @@ try {
 
 /* Aumenta il numero a ogni nuova versione pubblicata: è così che i dispositivi
    si accorgono dell'aggiornamento e mostrano "Nuova versione disponibile". */
-const CACHE = 'italquake-v57';
+const CACHE = 'italquake-v58';
 /* Schede e immagini DISS: cache separata che sopravvive agli aggiornamenti */
 const DISS_CACHE = 'italquake-diss';
 
 /* Senza questi l'app non parte: se uno manca, l'aggiornamento non viene installato */
 const PRECACHE = [
-  './index.html', './miniseed.js', './rombo.js', './esplora.js', './esplora.css', './manifest.json',
+  './index.html', './miniseed.js', './rombo.js', './distretti.js', './esplora.js', './esplora.css', './manifest.json',
   './lib/leaflet-1.9.4/leaflet.js', './lib/leaflet-1.9.4/leaflet.css',
   './lib/font/inter.css', './lib/font/inter-latin.woff2',
   './lib/firebase-10.12.2/firebase-app-compat.js', './lib/firebase-10.12.2/firebase-auth-compat.js',
@@ -51,7 +51,7 @@ const PRECACHE = [
 ];
 /* Utili offline, ma non indispensabili */
 const EXTRA = [
-  './rilevatore.js', './comuni.json', './cpti.json', './sorgenti.json', './nestore/model_italia.json', './diss/diss.json', './diss/meta.json',
+  './rilevatore.js', './comuni.json', './distretti.json', './cpti.json', './sorgenti.json', './nestore/model_italia.json', './diss/diss.json', './diss/meta.json',
   './lib/font/inter-latin-ext.woff2', './lib/leaflet-1.9.4/images/layers.png', './lib/leaflet-1.9.4/images/layers-2x.png',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon.svg', './favicon-32.png'
 ];

@@ -768,6 +768,9 @@ body{padding-bottom:64px;}
 .eqd-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;
   border-bottom:1px solid var(--border);font-size:13px;}
 .eqd-row:last-child{border-bottom:none;}
+.eqd-row[hidden],.eqc-dis[hidden],.pop-dis[hidden]{display:none;}
+.eqc-dis{margin-top:2px;font-size:11.5px;font-weight:500;line-height:1.3;color:#5F574F;}
+.pop-dis{margin:2px 0;font-size:11.5px;color:#5F574F;}
 .eqd-row .k{color:var(--muted);}
 .eqd-row .v{font-weight:600;text-align:right;}
 .eqd-loc-band{padding:10px 14px;font-size:11px;font-weight:800;text-transform:uppercase;
@@ -1459,7 +1462,12 @@ body.map-fs-on{overflow:hidden;}
 .sv-back svg{width:22px;height:22px;}
 .sv-ht{min-width:0;display:flex;flex-direction:column;gap:2px;}
 .sv-t{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.sv-s{font-size:12px;color:#5F574F;}
+.img-salva{position:fixed;inset:0;z-index:10000;background:#F5F1EA;color:#1C1917;display:flex;flex-direction:column;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));}
+.img-salva p{margin:0;font-size:15px;}
+.img-salva div{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;}
+.img-salva img{width:100%;display:block;border:1px solid #E3DBCC;border-radius:10px;-webkit-touch-callout:default;}
+.img-salva button{min-height:46px;border:none;border-radius:12px;background:#C2410C;color:#fff;font:600 15px Inter,system-ui,sans-serif;}
+.sv-s{font-size:12px;color:#5F574F;white-space:pre-line;}
 .sv-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 12px 10px;}
 .sv-read{display:flex;justify-content:space-between;gap:8px;}
 .sv-read div{display:flex;flex-direction:column;gap:1px;}
@@ -2072,7 +2080,7 @@ body.sv-on{overflow:hidden;}
     <button type="button" class="mon-go" onclick="goSection('monitor')"><span class="hs-live"><span></span></span>GlobalQuake Italia in diretta<span aria-hidden="true">›</span></button>
     <div id="eqOffline" class="esp-offline" role="status" hidden><span></span><button type="button" onclick="fetchEarthquakes()">Riprova</button></div>
     <div class="search-bar">
-      <input id="eqSearchInput" type="text" placeholder="Cerca per provincia, regione o località (es. Benevento, BN, Campania)" oninput="filterEqByProv()"/>
+      <input id="eqSearchInput" type="text" placeholder="Località, provincia o distretto" oninput="filterEqByProv()"/>
       <button id="eqSearchClear" class="search-clear" title="Cancella ricerca" onclick="clearEqSearch()">✕</button>
     </div>
     <div class="eq-hero" id="eqHero" style="display:none;">
@@ -2306,7 +2314,7 @@ body.sv-on{overflow:hidden;}
           </section>
         </div>
       </div>
-      <div class="footer-note">Fonte: <code>webservices.ingv.it/fdsnws/event/1/query</code></div>
+      <div class="footer-note">Fonte: <code>webservices.ingv.it/fdsnws/event/1/query</code> · Distretti sismici: INGV, licenza CC BY 4.0</div>
     </div>
   </div>
 
@@ -2771,8 +2779,8 @@ body.sv-on{overflow:hidden;}
                   <input id="dayplotInterval" type="number" min="1" max="120" value="30"
                     style="width:60px;padding:7px 9px;font-size:13px;border-radius:9px;background:#FFFFFF;color:var(--text);border:1px solid rgba(28,25,23,0.12);"/>
                 </div>
-                <button id="downloadSeisBtn" onclick="downloadSeisImage()" title="Scarica come immagine"
-                  style="display:flex;align-items:center;gap:6px;padding:7px 11px;font-size:13px;font-weight:600;border-radius:9px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);color:#15803D;cursor:pointer;">
+                <button id="downloadSeisBtn" onclick="downloadSeisImage()" title="Salva come immagine" aria-label="Salva il sismogramma come immagine PNG"
+                  style="display:flex;align-items:center;gap:6px;min-height:42px;padding:7px 13px;font-size:13px;font-weight:600;border-radius:9px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);color:#15803D;cursor:pointer;">
                   <span class="ic" data-ic="download" style="font-size:15px;"></span>PNG
                 </button>
               </div>
@@ -3176,6 +3184,7 @@ body.sv-on{overflow:hidden;}
 <script src="./miniseed.js"></script>
 <script src="./nestore/nestore-core.js"></script>
 <script src="./rombo.js"></script>
+<script src="./distretti.js"></script>
 <script src="./esplora.js"></script>
 <script>
 /* Doppio tocco per ingrandire le mappe anche su iPhone (Safari non lo trasforma in
@@ -3686,7 +3695,7 @@ function eqMatchesSearch(ev,q){
     const pname=PROV_NAMES[prov]; if(pname&&normStr(pname).includes(nq)) return true;
     const reg=PROV_REG[prov]; if(reg&&normStr(reg).includes(nq)) return true;
   }
-  return normStr(ev.place).includes(nq);
+  return normStr(ev.place).includes(nq)||normStr(Distretti.subito(ev.lat,ev.lon)).includes(nq);
 }
 function getRegione(place){
   if(!place)return'Altre zone';
@@ -3980,7 +3989,7 @@ function renderMarkers(events,leafletMap,markersArr,onSeis,autoZoom=true){
         ?`<div style="font-size:11px;color:${_distVal<100?'#ef4444':'#3b82f6'};font-weight:600;margin-top:5px;">${_distVal.toFixed(0)} km da te</div>`
         :'';
       this.getPopup().setContent(`<div style="font-family:sans-serif;min-width:180px;">
-      <b style="font-size:14px;">${_popupEv.place}</b><br>
+      <b style="font-size:14px;">${_popupEv.place}</b>${Distretti.html(_popupEv,'pop-dis','Distretto sismico: ')}
       <span style="color:#6B6259;font-size:12px;">${_oraIt(_popupEv.time,true)}</span>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px;">
         <div style="background:rgba(28,25,23,.06);border:1px solid rgba(148,163,209,.18);border-radius:7px;padding:5px 9px;">
@@ -3996,6 +4005,7 @@ function renderMarkers(events,leafletMap,markersArr,onSeis,autoZoom=true){
       ${distRow}
       ${_popupOnSeis?`<button onclick="${_popupOnSeis}(${_popupI})" style="margin-top:9px;width:100%;padding:7px;border:none;border-radius:8px;background:#C2410C;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Sismogramma</button>`:''}
     </div>`);
+      Distretti.affina(_popupEv);
     });
     m.bindPopup('');
     m.addTo(leafletMap);
@@ -4046,7 +4056,7 @@ function renderList(events,containerId,onSeis){
     html+=`<div class="eq-item eq-card" onclick="openEqDetail('${containerId}',${i})">
       <span class="eqc-bar" style="background:${magCol(ev.mag)}" aria-hidden="true"></span>
       <div class="eqc-head">
-        <div class="pl">${ev.place}</div>
+        <div class="pl">${ev.place}${Distretti.html(ev,'eqc-dis','Distretto: ')}</div>
         <span class="eqc-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
       </div>
       <div class="eqc-body">
@@ -4061,13 +4071,14 @@ function renderList(events,containerId,onSeis){
       </div>
     </div>`;
   });
-  el.innerHTML=html;
+  el.innerHTML=html;Distretti.osserva(el);
 }
 
 /* ── SORTING ── */
 let currentSort='data';
 /* ── RICERCA PER PROVINCIA/REGIONE/LOCALITÀ ── */
 let eqSearchQ='';
+let _eqVista=[];   /* le scosse nell'ordine in cui si vedono: i pulsanti della lista usano questo indice */
 function getEqView(){
   let arr=eqSearchQ?eqData.filter(ev=>eqMatchesSearch(ev,eqSearchQ)):eqData.slice();
   if(currentSort==='mag') arr.sort((a,b)=>b.mag-a.mag);
@@ -4076,7 +4087,7 @@ function getEqView(){
   return arr;
 }
 function renderEqView(){
-  const view=getEqView();
+  const view=_eqVista=getEqView();
   renderList(view,'eqList','openSeisForEq');
   updateEqHero(view);
   renderSummary(view,'eqSumRow','sTot','sMaxM','sMinM','sAvgD');
@@ -4355,7 +4366,7 @@ let _eqdCtx=null, eqdMap=null, eqdMapInited=false, eqdMarker=null;
 let comuniData=null, comuniLoading=null;
 
 function openEqDetail(containerId,i){
-  const arr=containerId==='eqList'?eqData:storicoData;
+  const arr=containerId==='eqList'?_eqVista:storicoData;
   openEvDetail(arr[i]);
 }
 /* apre la scheda di un terremoto qualsiasi, anche fuori dalle liste */
@@ -4410,13 +4421,16 @@ function renderEqdDati(ev){
       <div class="eqd-box"><div class="k">Profondità</div><div class="v">${ev.depth.toFixed(1)} km</div></div>
     </div>
     <div class="eqd-row"><span class="k">Data e ora</span><span class="v">${localStr}</span></div>
+    ${Distretti.html(ev,'eqd-row','<span class="k">Distretto sismico</span>').replace('<span>','<span class="v">')}
     <div class="eqd-row"><span class="k">Coordinate</span><span class="v">${ev.lat.toFixed(4)}, ${ev.lon.toFixed(4)}</span></div>
     <div class="eqd-row"><span class="k">Tipo magnitudo</span><span class="v">${ev.magType||'—'}</span></div>
     ${distVal!=null?`<div class="eqd-row"><span class="k">Distanza da te</span><span class="v">${distVal.toFixed(0)} km</span></div>`:''}
     <div class="eqd-row"><span class="k">ID evento INGV</span><span class="v" style="font-size:11px;">${ev.id}</span></div>
     <div id="eqdFelt"></div><div id="eqdHsit"></div>
     <a class="hs-compile" href="${HSIT_COMPILE}" target="_blank" rel="noopener">L'hai sentito? Compila il questionario INGV</a>
+    <p class="hs-cite">Distretti sismici: INGV, licenza CC BY 4.0.</p>
   `;
+  Distretti.affina(ev);
   renderEqdFelt(ev);renderEqdNestore(ev);renderEqdHsit(ev);
 }
 
@@ -4774,6 +4788,10 @@ async function openRecordSection(ev){
     const far=sel[sel.length-1];
     RS.t0=ot-10000;RS.t1=ot+Math.min(200,Math.max(50,_rsTimes(far.dist,ev.depth).s+35))*1000;
     RS.traces=sel.map(c=>({...c,state:'load'}));
+    document.getElementById('rsSub').textContent=`M${ev.mag.toFixed(1)} · ${ev.place}\n${_seisIntervallo(RS.t0,RS.t1)} (ora italiana)`;
+    /* i nomi delle stazioni, in una sola richiesta */
+    {const qui=RS.traces;fetch(`${ST_BASE}?level=station&format=text&network=${[...new Set(sel.map(c=>c.net))].join(',')}&station=${[...new Set(sel.map(c=>c.sta))].join(',')}`,{signal:AbortSignal.timeout(30000)})
+      .then(r=>r.ok?r.text():'').then(t=>{t.split(/\r?\n/).forEach(l=>{const p=l.split('|'),tr=qui.find(x=>x.net===p[0]&&x.sta===p[1]);if(tr&&p[5])tr.nome=p[5].trim().replace(/, Italy$/,'');});if(RS.traces===qui)rsDraw();}).catch(()=>{});}
     st.innerHTML=`<span class="spin"></span> Scarico ${sel.length} tracciati…`;rsDraw();
     let done=0;
     await Promise.all(RS.traces.map(async tr=>{
@@ -4837,15 +4855,19 @@ function rsDraw(){
       if(k===0)c.moveTo(x,yl);c.lineTo(x,yl);c.lineTo(x,yh);}
     c.stroke();
   });
+  /* i nomi per ultimi, con un bordo bianco, così si leggono anche sopra il tracciato */
+  c.font='600 10.5px Inter,system-ui,sans-serif';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#FFFFFF';c.fillStyle='#5F574F';
+  RS.traces.forEach((tr,i)=>{if(!tr.nome)return;const y=i*g.rowH+12;c.strokeText(_titleCase(tr.nome),g.L+4,y);c.fillText(_titleCase(tr.nome),g.L+4,y);});
 }
 function rsTap(e){
   const cv=document.getElementById('rsCanvas'),r=cv.getBoundingClientRect(),g=rsGeo();
   const i=Math.floor((e.clientY-r.top)/g.rowH),tr=RS.traces[i];
   if(!tr||tr.state!=='ok')return;
-  lastPlot={filtered:tr.data,effectiveSR:tr.sr,startMs:tr.start,title:`${tr.net}.${tr.sta}..${tr.cha}`};
+  lastPlot={filtered:tr.data,effectiveSR:tr.sr,startMs:tr.start,title:`${tr.net}.${tr.sta}..${tr.cha}`,sta:{network:tr.net,code:tr.sta,name:tr.nome||'',lat:tr.lat,lon:tr.lon}};
+  const p=lastPlot;if(!_staPlace[tr.net+'.'+tr.sta])staPlace(p.sta).then(c=>{if(c&&lastPlot===p&&window._svOpen)svDraw();});
   document.getElementById('viewModeSelect').value='waveform';
   openSeisViewer();svSetMode('wave');
-  document.getElementById('svTitle').textContent=`${tr.net}.${tr.sta} · ${Math.round(tr.dist)} km dall'epicentro`;
+  document.getElementById('svTitle').textContent=_seisChi(p).titolo+` · a ${Math.round(tr.dist)} km`;
 }
 window.addEventListener('resize',()=>{if(window._rsOpen)rsDraw();});
 
@@ -6130,7 +6152,7 @@ function showToast(html,ms=4500){
   t.innerHTML=html;t.style.display='block';
   setTimeout(()=>t.style.display='none',ms);
 }
-async function openSeisForEq(i){return openSeisForEvent(eqData[i]);}
+async function openSeisForEq(i){return openSeisForEvent(_eqVista[i]);}
 async function openSeisForSt(i){return openSeisForEvent(storicoData[i]);}
 /* Dalla lista terremoti si parte dalla rete nazionale INGV. Se lì non c'è una stazione
    vicina con i dati (succede con i terremoti vecchi) si usa una delle altre reti. */
@@ -6197,22 +6219,35 @@ const metaGrid=document.getElementById('metaGrid');
 const waveCanvas=document.getElementById('waveCanvas');
 const wCtx=waveCanvas.getContext('2d');
 
-function downloadSeisImage(){
-  try{
-    const net=networkSelect.value||'NET';
-    const sta=stationSelect.value||'STA';
-    const ch=channelSelect.value||'CH';
-    const mode=document.getElementById('viewModeSelect').value||'waveform';
-    const ts=new Date().toISOString().replace(/[:T]/g,'-').slice(0,19);
-    const a=document.createElement('a');
-    a.href=waveCanvas.toDataURL('image/png');
-    a.download=`sismogramma_${net}_${sta}_${ch}_${mode}_${ts}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  }catch(e){
-    alert('Impossibile scaricare l\'immagine: '+e.message);
+/* Salva il sismogramma come immagine. Sull'iPhone un'app aggiunta alla schermata Home non può
+   scaricare file: si apre il menu Condividi, da cui si sceglie "Salva immagine". */
+async function downloadSeisImage(){
+  if(!lastPlot||_seisEmptyMsg!=null){showToast('Prima mostra un sismogramma: poi puoi salvarlo.');return;}
+  const t=toLocal(new Date(lastPlot.startMs)).replace('T','_').replace(':','-');
+  const nome=`sismogramma_${lastPlot.sta.network}_${lastPlot.sta.code}_${lastPlot.title.split('.').pop()}_${t}.png`;
+  /* senza attese prima di condividere, altrimenti l'iPhone non lo considera più un tocco dell'utente */
+  const dati=atob(waveCanvas.toDataURL('image/png').split(',')[1]||'');
+  if(!dati){showToast('Non riesco a creare l\'immagine: prova con meno ore o più minuti per riga.');return;}
+  const b=new Uint8Array(dati.length);for(let i=0;i<b.length;i++)b[i]=dati.charCodeAt(i);
+  const file=new File([b],nome,{type:'image/png'});
+  const apple=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(apple){
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});return;}
+      catch(e){if(e.name==='AbortError')return;}   /* menu chiuso senza scegliere */
+    }
+    mostraImmagine(file);return;
   }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=nome;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+/* ripiego: l'immagine a tutto schermo, da salvare tenendo premuto */
+function mostraImmagine(file){
+  const u=URL.createObjectURL(file),d=document.createElement('div');d.className='img-salva';
+  d.innerHTML='<p>Tieni premuto sull\'immagine e scegli "Salva in Foto".</p><div><img alt="Sismogramma"></div><button type="button">Chiudi</button>';
+  d.querySelector('img').src=u;
+  d.querySelector('button').onclick=()=>{d.remove();URL.revokeObjectURL(u);};
+  document.body.appendChild(d);
 }
 
 let map,stationMarkers=[],stations=[],chCache=new Map();
@@ -6238,10 +6273,12 @@ function getSta(){return stations.find(s=>s.code===stationSelect.value)||null;}
    restano nitidi. ── */
 const SEIS_INK='#0E2A30',SEIS_GRID='#E6ECEC',SEIS_AXIS='#55666A';
 function _seisCanvas(cv,cssH){
-  const dpr=Math.min(window.devicePixelRatio||1,3);
+  let dpr=Math.min(window.devicePixelRatio||1,3);
   if(cssH)cv.style.height=cssH+'px';
   const w=Math.max(280,Math.round(cv.clientWidth||cv.parentNode.clientWidth||600));
   const h=Math.round(cssH||cv.clientHeight||260);
+  /* oltre circa 16 milioni di punti l'iPhone lascia la tela bianca */
+  dpr=Math.min(dpr,Math.sqrt(16e6/(w*h)),16000/h);
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,w,h);
@@ -6277,8 +6314,8 @@ function _envelope(ctx,data,a,b,x0,pW,Y){
   }
 }
 /* Disegna i campioni [a,b): griglia, asse dei tempi (ora locale), scala delle ampiezze */
-function drawTrace(ctx,w,h,data,sr,startMs,a,b){
-  const pL=50,pR=10,pT=12,pB=24;
+function drawTrace(ctx,w,h,data,sr,startMs,a,b,su=0){
+  const pL=50,pR=10,pT=12+su,pB=24;
   const pW=w-pL-pR,pH=h-pT-pB,mid=pT+pH/2;
   a=Math.max(0,Math.floor(a));b=Math.min(data.length,Math.ceil(b));
   let m=0;for(let i=a;i<b;i++){const v=Math.abs(data[i]);if(v>m)m=v;}
@@ -6298,13 +6335,37 @@ function drawTrace(ctx,w,h,data,sr,startMs,a,b){
     ctx.fillStyle=SEIS_AXIS;ctx.fillText(_hm(t,st<60),x,h-7);
   }
   ctx.textAlign='right';ctx.fillStyle=SEIS_AXIS;
-  ctx.fillText(_fmtAmp(top),pL-6,pT+4);ctx.fillText('0',pL-6,mid+4);ctx.fillText(_fmtAmp(-top),pL-6,pT+pH+4);
+  /* a sinistra c'è poco posto: i milioni si scrivono "+1 mln" */
+  const sc=v=>Math.abs(v)>=1e6?_fmtAmp(v/1e6).replace(/,0$/,'')+' mln':_fmtAmp(v);
+  ctx.fillText(sc(top),pL-6,pT+4);ctx.fillText('0',pL-6,mid+4);ctx.fillText(sc(-top),pL-6,pT+pH+4);
   ctx.strokeStyle='#C9D5D5';ctx.beginPath();ctx.moveTo(pL,Math.round(mid)+.5);ctx.lineTo(pL+pW,Math.round(mid)+.5);ctx.stroke();
   ctx.save();ctx.beginPath();ctx.rect(pL,pT-1,pW,pH+2);ctx.clip();
   ctx.strokeStyle=SEIS_INK;ctx.lineWidth=1;ctx.lineJoin='round';ctx.beginPath();
   _envelope(ctx,data,a,b,pL,pW,Y);
   ctx.stroke();ctx.restore();
   return{pL,pW,pT,pH,Y,a,b};
+}
+/* "31/10/2002, 11:31:23–11:41:22" in ora italiana; con due date se cambia il giorno */
+function _seisIntervallo(t0,t1){
+  const g=t=>{const p=_romeParts(t);return p.day+'/'+p.month+'/'+p.year;},a=g(t0),b=g(t1);
+  return a+', '+_hm(t0,true)+(a===b?'–':' – '+b+', ')+_hm(t1,true);
+}
+/* chi ha registrato: nome della stazione, rete e comune */
+function _seisChi(p){
+  const s=p.sta,k=s.network+'.'+s.code,inf=_regInfo(s.network),com=_staPlace[k]||'';
+  return{titolo:s.code+(s.name?' · '+_titleCase(s.name):''),
+    rete:'Rete '+s.network+(s.network==='IV'?' (nazionale INGV)':inf?' ('+inf.area+')':'')+(com?' · Comune: '+com:'')};
+}
+/* le stesse cose scritte sul grafico, così restano anche nell'immagine salvata */
+const SEIS_TESTA=54;
+function _seisTesta(ctx,w){
+  const p=lastPlot,c=_seisChi(p),d=p.filtered.length,cha=p.title.split('.').pop();
+  const corto=(t,m)=>{if(ctx.measureText(t).width<=m)return t;while(t.length>1&&ctx.measureText(t+'…').width>m)t=t.slice(0,-1);return t+'…';};
+  ctx.save();ctx.textBaseline='alphabetic';
+  ctx.textAlign='left';ctx.fillStyle='#1C1917';ctx.font='700 13px Inter,system-ui,sans-serif';ctx.fillText(corto(c.titolo+' · '+cha,w-56),10,17);   /* a destra c'è il simbolo per ingrandire */
+  ctx.fillStyle='#5F574F';ctx.font='11px Inter,system-ui,sans-serif';ctx.fillText(corto(c.rete,w-56),10,32);
+  ctx.fillText(corto(_seisIntervallo(p.startMs,p.startMs+(d-1)/p.effectiveSR*1000)+' (ora italiana)',w-20),10,47);
+  ctx.restore();
 }
 let _seisEmptyMsg=null;
 function drawEmpty(msg='Nessun dato'){
@@ -6317,8 +6378,8 @@ function drawEmpty(msg='Nessun dato'){
 function drawWaveform(samples,sr,startMs){
   if(!samples||!samples.length){drawEmpty('Nessun campione');return;}
   _seisEmptyMsg=null;
-  const{ctx,w,h}=_seisCanvas(waveCanvas,260);
-  waveGeo=drawTrace(ctx,w,h,samples,sr,startMs,0,samples.length);waveGeo.mode='wave';
+  const{ctx,w,h}=_seisCanvas(waveCanvas,260+SEIS_TESTA);
+  waveGeo=drawTrace(ctx,w,h,samples,sr,startMs,0,samples.length,SEIS_TESTA);waveGeo.mode='wave';_seisTesta(ctx,w);
 }
 /* Giornata a righe: ogni riga copre intMin minuti; restituisce la geometria per leggere i valori */
 function drawDay(ctx,w,data,sr,startMs,intMin,rH,pT){
@@ -6353,10 +6414,10 @@ function drawDay(ctx,w,data,sr,startMs,intMin,rH,pT){
   return{mode:'day',pL,pW,pT,rH,spr,numR,amp,hH,h,n:data.length};
 }
 function drawDayplot(samples,eSR,startMs,title,intMin=30){
-  const rH=24,pT=10,numR=Math.ceil(samples.length/Math.max(1,Math.round(eSR*intMin*60)));
+  const rH=24,pT=10+SEIS_TESTA,numR=Math.ceil(samples.length/Math.max(1,Math.round(eSR*intMin*60)));
   _seisEmptyMsg=null;
   const{ctx,w}=_seisCanvas(waveCanvas,Math.max(pT+numR*rH+30,160));
-  waveGeo=drawDay(ctx,w,samples,eSR,startMs,intMin,rH,pT);
+  waveGeo=drawDay(ctx,w,samples,eSR,startMs,intMin,rH,pT);_seisTesta(ctx,w);
 }
 /* dal punto (x,y) in px CSS al campione più vicino; null se fuori dal grafico */
 function seisHit(g,x,y){
@@ -6412,14 +6473,7 @@ function _svDefaultDayMin(){
 }
 function openSeisViewer(){
   const d=_svData();if(!d||!d.length)return;
-  const sta=getSta();
-  const code=lastPlot.title.split('.').slice(0,2).join('.'),chan=lastPlot.title.split('.').pop();
-  const place=sta?(_staPlace[sta.network+'.'+sta.code]||_titleCase(sta.name)):'';
-  document.getElementById('svTitle').textContent=code+(place?' · '+place:'');
-  const t0=lastPlot.startMs,t1=t0+(d.length-1)/lastPlot.effectiveSR*1000;
-  const dd=new Date(t0).toLocaleDateString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric'});
-  const dir={Z:'Su e giù',N:'Nord-Sud',E:'Est-Ovest'}[chan.slice(-1)]||'';
-  document.getElementById('svSub').textContent=(dir?dir+' ('+chan+') · ':chan+' · ')+dd+' · '+_hm(t0)+'–'+_hm(t1)+' (ora italiana)';
+  document.getElementById('svTitle').textContent=_seisChi(lastPlot).titolo;
   SV.a=0;SV.b=d.length;SV.cur=null;SV.ovMax=0;SV.dayMin=_svDefaultDayMin();
   document.getElementById('seisViewer').hidden=false;document.body.classList.add('sv-on');
   window._svOpen=true;
@@ -6486,6 +6540,9 @@ function svDraw(){
     SV.geo=drawTrace(ctx,w,h,d,sr,t0,SV.a,SV.b);SV.geo.mode='wave';
   }
   svPaintCursor();svDrawOverview();
+  const cha=lastPlot.title.split('.').pop(),dir={Z:'Su e giù',N:'Nord-Sud',E:'Est-Ovest'}[cha.slice(-1)],tutto=SV.mode==='day';
+  document.getElementById('svSub').textContent=_seisChi(lastPlot).rete+'\n'+(dir?dir+' ('+cha+')':cha)+' · '
+    +_seisIntervallo(t0+(tutto?0:SV.a)/sr*1000,t0+((tutto?d.length:SV.b)-1)/sr*1000)+' (ora italiana)';
   const sec=(SV.b-SV.a)/sr;
   document.getElementById('svSpan').textContent=SV.mode==='day'?SV.dayMin+' min per riga'
     :'Finestra: '+(sec>=7200?(sec/3600).toFixed(1).replace('.',',')+' ore':sec>=120?Math.round(sec/60)+' min':sec>=10?Math.round(sec)+' s':sec.toFixed(1).replace('.',',')+' s');
@@ -6630,7 +6687,7 @@ function _staIcon(sel){
   return L.divIcon({className:'sta-ic',iconSize:[s,s],iconAnchor:[s/2,s*0.62],tooltipAnchor:[0,-s*0.55],
     html:`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M12 3l10 17H2z" fill="${sel?'#1D4ED8':'#1C1917'}" stroke="#FFFFFF" stroke-width="${sel?2.6:2}" stroke-linejoin="round"/></svg>`});
 }
-function _titleCase(t){return String(t||'').toLowerCase().replace(/(^|[\s'(\-\/])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());}
+function _titleCase(t){return String(t||'').toLowerCase().replace(/(^|[\s'(\-\/])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\(\p{L}{2}\)/gu,x=>x.toUpperCase());}
 /* Località della stazione (comune e provincia), da OpenStreetMap; salvata per non richiederla di nuovo */
 const _staPlace={};
 try{Object.assign(_staPlace,JSON.parse(localStorage.getItem('itq_sta_place')||'{}'));}catch(e){}
@@ -6857,8 +6914,10 @@ async function fetchWaveformAndPlot(){
     logMsg('SR: '+res.sampleRate+' Hz','ok');
     const{filtered,effectiveSR}=applyFilters(res.samples,res.sampleRate);
     const title=`${net}.${sta.code}..${ch}`;
-    lastPlot={filtered,effectiveSR,startMs:res.startMs,title,raw:res.samples,rawSR:res.sampleRate};
+    const p=lastPlot={filtered,effectiveSR,startMs:res.startMs,title,sta,raw:res.samples,rawSR:res.sampleRate};
     renderMode();
+    /* il comune arriva da internet: quando c'è, si riscrive l'intestazione */
+    if(!_staPlace[net+'.'+sta.code])staPlace(sta).then(c=>{if(c&&lastPlot===p&&_seisEmptyMsg==null)renderMode();});
     updateMeta({start:s0,end:s1,shown:filtered.length,orig:res.samples.length});
     setStatus(`OK · ${res.samples.length} camp. → ${filtered.length} filtrati (${effectiveSR.toFixed(1)} Hz).${res.buchiSec>=1?` Mancano ${Math.round(res.buchiSec)} secondi di dati: lì vedi una linea dritta.`:''}`,res.buchiSec>=1?'warn':'ok');
   }catch(e){drawEmpty('Errore');setStatus('Errore: '+e.message,'err');logMsg(e.message,'err');}

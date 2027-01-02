@@ -15,6 +15,7 @@ ITalquake è una web app (PWA) sui terremoti in Italia. La usa solo il proprieta
 - `rilevatore.js`: riconosce le scosse nei tracciati (rete PhaseNet), le localizza e ne stima la magnitudo. Gira in un Web Worker. I pesi sono in `lib/phasenet-instance-2/pesi.bin` e si rifanno con `tools/phasenet_convert.py`. È provato su una scossa vera e contro l'originale in PyTorch (`tests/rilevatore.test.js`).
 - `rombo.js`: ricava dal movimento del terreno il suono che si sentiva (sezione Ascolta), in tempo reale. Vicino è forte e ricco, lontano debole e cupo. È provato su una registrazione vera (`tests/rombo.test.js`).
 - `miniseed.js`: lettura dei tracciati INGV (miniSEED). È provato su registrazioni vere in `tests/dati/`: non modificarlo senza rifare quei controlli.
+- `distretti.js` e `distretti.json`: il distretto sismico di ogni epicentro (nomi e confini INGV). Il JSON è una griglia con un punto ogni 3 km, fatta una volta sola con `tools/distretti.mjs`; vicino ai confini l'app chiede il nome esatto al servizio "boundaries" dell'INGV. I nomi abbreviati dall'INGV si scrivono per esteso in `INTERI`.
 - `lib/`: copie locali di Leaflet, Firebase e font Inter, così l'app parte anche senza rete. La cartella ha il numero di versione nel nome: per aggiornare una libreria si crea una cartella nuova.
 - `sw.js`: service worker, strategia network-first. **A ogni modifica dell'app aumenta di uno il numero di `CACHE`** (es. `italquake-v55` → `italquake-v56`), altrimenti il telefono continua a mostrare la versione vecchia.
 - `functions/index.js`: Firebase Functions (notifiche push dei terremoti, stima provvisoria, `statoNotifiche` per lo stato e la prova). Le regole su chi avvisare e con che testo sono in `functions/logica.js`.
@@ -42,6 +43,7 @@ Font Inter, angoli arrotondati (schede 18 px, bottoni 10–14 px), niente gradie
 ## Cose da ricordare
 
 - **iPhone**: la pagina non deve mai scorrere di lato. `html` e `body` hanno `overflow-x: clip` e `touch-action: pan-y`, e anche i contenitori interni che scorrono hanno `overflow-x: hidden`. Attenzione ai margini negativi: devono essere uguali al padding del contenitore.
+- **Salvare file su iPhone**: nell'app aggiunta alla schermata Home il download non funziona. Si usa il menu Condividi (`navigator.share` con il file), senza attese tra il tocco e la chiamata.
 - **Orari**: per l'utente si mostra sempre l'**ora italiana** (`Europe/Rome`), non l'UTC.
 - **Diretta GlobalQuake**: il lettore YouTube si crea con l'IFrame API (`videoId: 'live_stream'`). Per tornare indietro si usa `currentTime` misurato al primo PLAYING.
 - I dati INGV arrivano dal servizio FDSN (`webservices.ingv.it/fdsnws/event/1/query`).
